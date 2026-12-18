@@ -93,3 +93,12 @@ test("every host the page asks itself is allowed by connect-src", async () => {
   assert.doesNotMatch(headers, /probe\.1ms\.dog|probe\.dog\.1msapp\.com/);
   assert.match(headers, /Content-Security-Policy: [^\n]*script-src 'self'/);
 });
+
+test("the exits handoff link exists and stays hidden until there are two exits", async () => {
+  for (const [lang, slug] of LANGS) {
+    const h = await page(slug);
+    assert.match(h, /id="exBatch"[^>]*hidden>/, lang + ": hidden by default");
+    assert.match(h, /data-i="ex_batch"/, lang + ": label from the strings");
+    assert.match(h, /href="[^"]*batch\/"/, lang + ": links to the batch page of the same language");
+  }
+});

@@ -10,7 +10,7 @@ address it reads the /24 around it:
   `network-info` when that has no answer).
 - **Public lists**, fetched once a day into a per-address index (about 1.6 MB with every list but IP2Proxy):
   IP2Proxy PX1 LITE (open proxies; free with attribution, needs a free account's download token), IPsum (malicious
-  IPs with a 1–10 score; Unlicense), X4BNet lists_vpn (VPN and data-centre ranges; MIT), Spamhaus DROP and ASN-DROP
+  IPs with a 1–10 score; Unlicense), X4BNet lists_vpn (VPN and data-centre ranges, IPv4 and IPv6; MIT), Spamhaus DROP and ASN-DROP
   (non-commercial use, attribution), Apple's iCloud Private Relay egress ranges (IPv4 and IPv6), and the Tor Project's
   exit list plus its running relays from Onionoo (IPv4 and IPv6). The page credits them under the card; the
   attribution Spamhaus, IP2Proxy and X4BNet ask for lives there and in the README's source table.
@@ -49,9 +49,8 @@ ranges (0–256). Errors: 400 `bad_ip` (not a public IPv4 address), 429 `rate`, 
  "ptr":"a172-224-226-1.source.akaquill.net","prefix":"172.224.226.0/24","asns":[36183]}
 ```
 
-`lists.at` is the fetch time of the oldest list that answered. `proxy`, `bad` and `tor` are IPv4-only; `relay`,
-`torrelay` and `asndrop` cover both families; `vpn` and `dc` come from X4BNet's IPv4 lists, so they are false for
-IPv6. `asndrop` matches the origin AS of the covering prefix (Team Cymru), not the address itself. Errors: 400
+`lists.at` is the fetch time of the oldest list that answered. `proxy`, `bad` and `tor` are IPv4-only; `vpn`, `dc`,
+`relay`, `torrelay` and `asndrop` cover both families (X4BNet publishes IPv6 halves for vpn and dc). `asndrop` matches the origin AS of the covering prefix (Team Cymru), not the address itself. Errors: 400
 `bad_ip` (not a public address), 404 `not_found`, 503 `no_lists` (the index isn't loaded yet).
 
 **Endpoint auth (optional).** Set `MS_AUTH_SECRET` (environment, or a systemd credential named `ms-auth`) and every

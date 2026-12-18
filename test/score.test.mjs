@@ -33,6 +33,9 @@ test("a type no source asserts is a guess, not a finding (#149)", () => {
   assert.equal(a.summary.typeInferred, true);
   assert.equal(a.summary.typeVotes, 2);
   assert.equal(a.summary.hostShare, 0);
+  // a guessed type keeps the verdict a clean address gets, but names the guess in the streaming reason
+  assert.equal(a.uses.stream.lv, "good");
+  assert.equal(a.uses.stream.why, "u_stream_ok_guess");
   const n = a.notes.find(x => x.k === "n_type_guess");
   assert.ok(n && n.lv === "info" && n.p.n === 2, JSON.stringify(a.notes));
   assert.ok(!a.notes.some(x => x.k === "n_type_residential"));
@@ -63,6 +66,23 @@ test("a /24 that reads as servers takes a soft 10 when no source says hosting (#
   const edge = assess([...base, r("lists", { edge: true, cloud: "cloudflare" })], bl(0), { kind: "hosting", named: 254, of: 256 });
   assert.equal(edge.parts.some(x => x.k === "p_seg"), false);
   assert.equal(assess(base, bl(0), { kind: "dynamic", named: 254, of: 256 }).parts.some(x => x.k === "p_seg"), false);
+  // the uses must not say "good" while the /24 reads as servers and no source asserts the type: streaming, sign-ups
+  // and direct mail say what the range suggests (no score or grade change — a ceiling is a separate decision)
+  const withHost = [...base, r("ptr", { host: "h.example", fcrdns: true })].map(x =>
+    x.id === "ipapi" ? { ...x, data: { ...x.data, host: "h.example" } } : x);
+  const seg = assess(withHost, bl(0), { kind: "hosting", named: 254, of: 256 });
+  assert.equal(seg.uses.stream.lv, "warn");
+  assert.equal(seg.uses.stream.why, "u_stream_seg");
+  assert.equal(seg.uses.account.lv, "warn");
+  assert.equal(seg.uses.account.why, "u_account_seg");
+  assert.equal(seg.uses.mail.lv, "warn");
+  assert.equal(seg.uses.mail.why, "u_mail_seg");
+  // without the range evidence the same address keeps its verdicts, with the guessed type named in the copy
+  const plain = assess(withHost, bl(0));
+  assert.equal(plain.uses.stream.lv, "good");
+  assert.equal(plain.uses.stream.why, "u_stream_ok_guess");
+  assert.equal(plain.uses.account.lv, "good");
+  assert.equal(plain.uses.mail.why, "u_mail_home_guess");
 });
 
 test("a clean data-center address tops out at B", () => {

@@ -488,3 +488,42 @@ five indexes, and Analytics Engine records a point only when it has exactly one,
 is now the single index (the field a query filters on most) and the other four are blobs; `test/ae.test.mjs` pins the
 count, because nothing at runtime reports the mistake. The same silent-drop rule is worth remembering for any other
 dataset here.
+
+## The verdict follows the deductions, the uses follow the range, and touch reaches the reasons (2026-12-18)
+
+A review of the live page, the visitor reports (#149, #155, #173) and the last 24 h of traffic (1,206 visits to this
+tool, 41 % phones) found the remaining gaps were in how the evidence is read, not in how much there is:
+
+- **The first sentence was a grade template, not this address's finding.** A clean data-centre address scored 80/B
+  with the only deduction `p_hosting −20`, yet `#vText` said `d_B` ("a few small records…"), and a /24-only `p_seg
+  −10` result still said `d_A` ("no source flags it"). The sentence now names the largest deduction and the first use
+  that is not `good` (`v_issue`, `v_use`), and keeps `d_<grade>` only when there are no deductions. The share card
+  draws the same `v_issue` alone (it fits its three lines in every language; `kit.fit` now shrinks a long use label
+  instead of clipping it — "Kommt drauf an" was clipped in German). `src/verdict.mjs` is pure and has unit tests.
+- **The uses did not follow a /24 that reads as servers.** #149's address (no source asserts hosting, the /24 is
+  NTT servers) still scored 90/A with streaming, sign-ups, CAPTCHA and AI all "good", and streaming's reason said it
+  looked like ordinary home broadband. `assess()` now takes `segDc` into the uses: streaming (`u_stream_seg`),
+  sign-ups (`u_account_seg`), direct mail (`u_mail_seg`) and CAPTCHA when a flag is present become `warn`, and AI
+  warns only under the same conditions as an asserted data centre. A guessed type on its own keeps the verdict most
+  clean addresses get (everything keyless looks inferred), but the streaming and mail reasons say the type is only
+  inferred (`u_stream_ok_guess`, `u_mail_home_guess`). No score or grade change; the ceiling question stays a separate
+  decision.
+- **Reasons were hover-only.** `data-why` bubbles listened to `mouseover` and `focusin`, and finding, use and source
+  rows were not focusable, so on a phone (41 % of visits) the reasons and the source-row extras had no reliable way
+  to open. Only elements that actually have something to say now get `tabindex="0"` and `aria-describedby="tip"`
+  (`setWhy`), a tap toggles the bubble, a mouse keeps hover, keyboard focus and Escape work, the bubble flips above
+  an element near the bottom, and `:focus-visible` shows where focus is. Tapping a source's own link is left alone.
+- **Notes the score computed never reached the main page.** `r.notes` was only used for the grade-cap sentence on
+  the page and the first four notes in the checkup embed; bogon, unannounced prefix, RPKI invalid, route visibility,
+  MOAS, anycast, risky ports, scan tags and the Tor relay note were not in the cells. They are now appended to the
+  why of the source row that explains them (lists, routing, ipinfo, tor, shodan), so no new block and no layout
+  move; the registry facts the score already carries (RIR, registration date, registered country) are appended to
+  the RDAP row the same way.
+- **IPv6 missed X4BNet's VPN and data-centre ranges.** The lists service fetched only `ipv4.txt` halves and its
+  IPv6 `OfIP` set only `relay`, `torrelay` and `asndrop`. X4BNet publishes `ipv6.txt` for both (checked 2026-12-18),
+  so the service now downloads and looks up `vpn6` and `dc6` too; the index keeps `Ranges6` fields and rebuilds on
+  the next update (gob ignores the new fields in an old index until then). Go tests cover the parser and IPv6 lookup.
+- **Several exits -> one table.** A split or rule-based proxy can show two or more exit addresses; the "compare all
+  exits" link under the list hands them to `/batch/` through `sessionStorage` (never the URL), which clears the key,
+  fills the box and starts at once; `X-MS-Exits` rides on the batch's own-exit checks as on the main page.
+

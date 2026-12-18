@@ -12,6 +12,7 @@ import { reportOf } from "./report.mjs";
 import { endpoints, groupExits, netOf, readAnchors } from "./egress.js";
 import { pageAuth } from "./auth.mjs";
 import { humanCheck } from "./human.mjs";
+import { verdictOf, verdictText } from "./verdict.mjs";
 
 (function () {
   "use strict";
@@ -198,26 +199,48 @@ import { humanCheck } from "./human.mjs";
   $("#tsLater").onclick = () => closeDlg();
   const getJ = (u, ms = 5000) => fetchAuthed(u, { cache: "no-store", credentials: "omit", signal: AbortSignal.timeout(ms) }).then(r => r.ok ? r.json() : Promise.reject());
   const getT = (u, ms = 5000) => fetchAuthed(u, { cache: "no-store", credentials: "omit", signal: AbortSignal.timeout(ms) }).then(r => r.ok ? r.text() : Promise.reject());
-  // the tooltip: rows and marks that explain themselves on hover (data-why)
-  // The bubble is in the page's HTML (div.tip.pre, holding text) and is painted with the first frame, shrunk to
-  // nothing. The browser records a text at its first paint and never again, so a first paint at zero size keeps it
-  // out of Chromium's largest paint; built here on demand it first paints when shown, at full size, and can outgrow
-  // the h1 (#146 一.5). Scripts run after the first frame, so building it here would also race a pointer already on
-  // a row. Shown later, it is only a repaint of a recorded text.
+  // the tooltip: rows and marks that explain themselves on hover (data-why), and on a tap or keyboard focus on
+  // touch screens and with a keyboard. The bubble is in the page's HTML (div.tip.pre, holding text) and is painted
+  // with the first frame, shrunk to nothing. The browser records a text at its first paint and never again, so a
+  // first paint at zero size keeps it out of Chromium's largest paint; built here on demand it first paints when
+  // shown, at full size, and can outgrow the h1 (#146 一.5). Scripts run after the first frame, so building it here
+  // would also race a pointer already on a row. Shown later, it is only a repaint of a recorded text.
+  // Only elements that have something to say carry tabindex/aria-describedby, so a source row with no answer is not
+  // a dead tab stop.
+  const setWhy = (el, text) => {
+    if (text) { el.dataset.why = text; el.setAttribute("tabindex", "0"); el.setAttribute("aria-describedby", "tip"); }
+    else { delete el.dataset.why; el.removeAttribute("tabindex"); el.removeAttribute("aria-describedby"); }
+  };
   const tipEl = document.getElementById("tip");
-  const hideTip = () => { tipEl.classList.remove("on"); tipEl.setAttribute("aria-hidden", "true"); };
+  let tipFor = null, touchAt = 0;
+  const hideTip = () => { tipEl.classList.remove("on"); tipEl.setAttribute("aria-hidden", "true"); tipFor = null; };
   addEventListener("scroll", hideTip, { passive: true });
   function showTip(el) {
+    if (el === tipFor && tipEl.classList.contains("on")) return;
     tipEl.textContent = el.dataset.why;
     tipEl.classList.remove("pre");
     tipEl.removeAttribute("aria-hidden");
-    const b = el.getBoundingClientRect(), w = tipEl.offsetWidth;
-    tipEl.style.left = Math.max(8, Math.min(innerWidth - w - 8, b.left + b.width / 2 - w / 2)) + "px";
-    tipEl.style.top = b.bottom + 6 + "px"; tipEl.classList.add("on");
+    const b = el.getBoundingClientRect(), w = tipEl.offsetWidth, h = tipEl.offsetHeight;
+    const x = Math.max(8, Math.min(innerWidth - w - 8, b.left + b.width / 2 - w / 2));
+    let y = b.bottom + 6;
+    if (y + h > innerHeight - 8 && b.top - h - 6 >= 8) y = b.top - h - 6;
+    tipEl.style.left = x + "px"; tipEl.style.top = Math.max(8, Math.min(innerHeight - h - 8, y)) + "px";
+    tipEl.classList.add("on"); tipFor = el;
   }
-  document.addEventListener("mouseover", e => { const el = e.target.closest && e.target.closest("[data-why]"); if (el) showTip(el); else hideTip(); });
-  document.addEventListener("focusin", e => { const el = e.target.closest && e.target.closest("[data-why]"); if (el) showTip(el); });
-  document.addEventListener("focusout", hideTip);
+  const whyOf = e => e.target.closest ? e.target.closest("[data-why]") : null;
+  // a tap is a pointerdown of another type followed by a click; hovering is the mouse's job, and a tap's focusin
+  // must not flash the bubble before the click decides to open or close it
+  document.addEventListener("pointerdown", e => { if (e.pointerType && e.pointerType !== "mouse") touchAt = Date.now(); }, true);
+  document.addEventListener("mouseover", e => { if (Date.now() - touchAt < 800) return; const el = whyOf(e); if (el) showTip(el); else hideTip(); });
+  document.addEventListener("focusin", e => { if (Date.now() - touchAt > 800) { const el = whyOf(e); if (el) showTip(el); } });
+  document.addEventListener("focusout", e => { if (Date.now() - touchAt > 800) hideTip(); });
+  document.addEventListener("click", e => {
+    if (e.target.closest && e.target.closest("a")) return;      // a source's own link keeps its click
+    const el = whyOf(e);
+    if (!el) { hideTip(); return; }
+    if (Date.now() - touchAt < 800 && tipFor === el) hideTip(); else showTip(el);
+  });
+  document.addEventListener("keydown", e => { if (e.key === "Escape") hideTip(); });
 
   /* ---------- the source rows (second card), filled as answers arrive ---------- */
   const PR = Object.fromEntries($$(".pr[data-s]").map(r => [r.dataset.s, r]));
@@ -237,7 +260,7 @@ import { humanCheck } from "./human.mjs";
     r.querySelector(".pa").innerHTML = answer;
     r.querySelector(".pk").innerHTML = risk;
     r.querySelector(".pms").textContent = ms;
-    if (why) r.dataset.why = why; else delete r.dataset.why;
+    setWhy(r, why || "");
   }
   // what one source said, on one line: where, what kind of network, any flag; the registry sources say where the
   // block is registered, Shodan which ports are open, the Tor list whether it is an exit
@@ -303,8 +326,8 @@ import { humanCheck } from "./human.mjs";
     $("#vHead").textContent = t("checking"); const vt = $("#vText"); vt.classList.remove("err"); vt.innerHTML = '<span class="skl"></span>';
     $("#parts").innerHTML = "&nbsp;";
     $$("#facts b").forEach((b, i) => { b.className = i ? "" : "ipv"; b.innerHTML = SKL; });
-    $$(".fc, .uc").forEach(c => { c.className = c.classList.contains("uc") ? "uc" : "fc"; c.style.removeProperty("--pc"); delete c.dataset.why; c.querySelector(".fc-v, .uc-v").innerHTML = '<span class="skl"></span>'; const p = c.querySelector(".fr-p"); if (p) p.textContent = ""; const st = c.querySelector(".st"); if (st) st.textContent = ""; const w = c.querySelector(".fc-s"); if (w) { w.textContent = ""; w.className = "fc-s"; } });
-    for (const id in PR) { const r = PR[id]; r.hidden = false; r.className = "pr wait"; delete r.dataset.why; r.querySelector(".pa").textContent = "…"; r.querySelector(".pk").innerHTML = ""; r.querySelector(".pms").textContent = ""; }
+    $$(".fc, .uc").forEach(c => { c.className = c.classList.contains("uc") ? "uc" : "fc"; c.style.removeProperty("--pc"); setWhy(c, ""); c.querySelector(".fc-v, .uc-v").innerHTML = '<span class="skl"></span>'; const p = c.querySelector(".fr-p"); if (p) p.textContent = ""; const st = c.querySelector(".st"); if (st) st.textContent = ""; const w = c.querySelector(".fc-s"); if (w) { w.textContent = ""; w.className = "fc-s"; } });
+    for (const id in PR) { const r = PR[id]; r.hidden = false; r.className = "pr wait"; setWhy(r, ""); r.querySelector(".pa").textContent = "…"; r.querySelector(".pk").innerHTML = ""; r.querySelector(".pms").textContent = ""; }
     $("#prog").classList.remove("end"); $("#rerun").disabled = true; $("#shareBtn").hidden = true; SNAP = null; $("#ulLink").hidden = true;
     // a line from the first frame, before the connection is known (15 KB of answers can arrive before one progress tick)
     progState(t("checking"));
@@ -334,7 +357,7 @@ import { humanCheck } from "./human.mjs";
     $$("#facts b").forEach((b, i) => { b.className = i ? "" : "ipv"; b.textContent = "–"; });
     $$(".fc, .uc").forEach(c => {
       c.className = c.classList.contains("uc") ? "uc" : "fc";
-      c.style.removeProperty("--pc"); delete c.dataset.why;
+      c.style.removeProperty("--pc"); setWhy(c, "");
       const v = c.querySelector(".fc-v, .uc-v"); if (v) v.textContent = "–";
       const p = c.querySelector(".fr-p"); if (p) p.textContent = "";
       const st = c.querySelector(".st"); if (st) st.textContent = "";
@@ -342,7 +365,7 @@ import { humanCheck } from "./human.mjs";
     });
     for (const id in PR) {
       const r = PR[id];
-      r.hidden = false; r.className = "pr wait"; delete r.dataset.why;
+      r.hidden = false; r.className = "pr wait"; setWhy(r, "");
       const pa = r.querySelector(".pa"); if (pa) pa.textContent = "–";
       const pk = r.querySelector(".pk"); if (pk) pk.innerHTML = "";
       const pms = r.querySelector(".pms"); if (pms) pms.textContent = "";
@@ -559,7 +582,7 @@ import { humanCheck } from "./human.mjs";
     const st = c.querySelector(".st"); if (st) st.textContent = ICON[lv];
     const w = c.querySelector(".fc-s"); if (w) { w.textContent = t(FW[lv]); w.className = "fc-s s-" + lv; }
     c.querySelector(".fc-v, .uc-v").innerHTML = html;
-    if (why) c.dataset.why = why; else delete c.dataset.why;
+    setWhy(c, why || "");
   }
   // hovering a deduction under the score flashes the finding it came from
   $("#parts").addEventListener("mouseover", e => {
@@ -589,7 +612,7 @@ import { humanCheck } from "./human.mjs";
     const cityTxt = shown.slice(0, 2).join(" / ");
     const where = [cityTxt, s.cc && country(s.cc)].filter(Boolean).join(citySep());
     const srcName = id => (PR[id] && PR[id].querySelector(".pn") ? PR[id].querySelector(".pn").textContent : id);
-    const cityMore = cs.length > 2 ? ` <span class="m" data-why="${esc(cs.map(c => c.city + " · " + c.by.map(srcName).join(", ")).join("\n"))}">+${cs.length - 2}</span>` : "";
+    const cityMore = cs.length > 2 ? ` <span class="m" tabindex="0" aria-describedby="tip" data-why="${esc(cs.map(c => c.city + " · " + c.by.map(srcName).join(", ")).join("\n"))}">+${cs.length - 2}</span>` : "";
     // a shared result without the address has no network or reverse DNS name either
     const hid = `<span class="m">${esc(t("r_hidden"))}</span>`, open = !SHARED || SHARED.i;
     set(1, s.cc ? `${flag(s.cc)} ${esc(where)}${cityMore}` : "–");
@@ -608,7 +631,7 @@ import { humanCheck } from "./human.mjs";
     const nearVal = !nr ? "–" : nDc >= nOf * 0.9
       ? `${nDc}/${nOf} <span class="m">${esc(t("v_near_dc_short"))}</span>`
       : `${nr.listed}/${nOf}` + (nBad ? ` <span class="m">${nBad}</span>` : "");
-    set(4, !nr ? "–" : `<span data-why="${esc(nearWhy)}">${nearVal}</span>`);
+    set(4, !nr ? "–" : `<span tabindex="0" aria-describedby="tip" data-why="${esc(nearWhy)}">${nearVal}</span>`);
   }
   // the city table arrives after the first paint: name the place again when it does
   citiesP.then(() => {
@@ -667,6 +690,13 @@ import { humanCheck } from "./human.mjs";
     gauge.classList.add("live"); $("#facts").classList.add("live");
     for (const c of $$(".fc, .uc")) c.classList.add("live");
   }
+  // a note from src/score.mjs as the page's words, with its country/list parameters read by the page's helpers
+  const noteText = n => {
+    const p = { ...n.p };
+    for (const k of ["reg", "cc"]) if (p[k]) p[k] = country(p[k]);
+    if (Array.isArray(p.list)) p.list = list(n.k === "n_geo_split" ? p.list.map(country) : p.list);
+    return t(n.k, p);
+  };
   function finish(r) {
     FINAL = true;
     gauge.classList.remove("live"); $("#facts").classList.remove("live");
@@ -677,7 +707,7 @@ import { humanCheck } from "./human.mjs";
     $("#vHead").textContent = t("g_" + r.grade);
     // the grade can stop below what the score alone would give (blocklists, too few risk sources): say why
     const capN = (r.notes || []).find(n => n.k === "n_cap_bl" || n.k === "n_cap_lists" || n.k === "n_cap_conf");
-    $("#vText").textContent = t("d_" + r.grade) + (capN ? " " + t(capN.k, capN.p) : "");
+    $("#vText").textContent = verdictText(r, t, /^(zh|ja)/.test(LANG)) + (capN ? " " + t(capN.k, capN.p) : "");
     // how much the verdict rests on: the sources that answered, the ones with risk data, and any disagreement
     const cfd = r.confidence || { level: "low", sources: RES.length, riskSources: 0 };
     const cfEl = $("#conf");
@@ -705,7 +735,7 @@ import { humanCheck } from "./human.mjs";
     gn.style.strokeDashoffset = String(-r.score);
     if (!SHARED) histPut(CUR.ip, r.score, r.grade);
     // where the points went: one colored line per deduction, the same color as its segment of the ring
-    $("#parts").innerHTML = r.parts.map(p => `<span style="--pc:var(--p-${p.k.slice(2)})" data-k="${p.k.slice(2)}" data-why="${esc(why(p))}" tabindex="0"><i></i><b>−${p.pts}</b>${esc(t("pp_" + p.k.slice(2)))}</span>`).join("") || "&nbsp;";
+    $("#parts").innerHTML = r.parts.map(p => `<span style="--pc:var(--p-${p.k.slice(2)})" data-k="${p.k.slice(2)}" data-why="${esc(why(p))}" tabindex="0" aria-describedby="tip"><i></i><b>−${p.pts}</b>${esc(t("pp_" + p.k.slice(2)))}</span>`).join("") || "&nbsp;";
     let at = r.score;
     $("#gSeg").innerHTML = r.parts.map(p => { const len = Math.min(p.pts, 100 - at); if (len <= 0) return ""; const c = `<circle class="g-seg" cx="60" cy="60" r="52" pathLength="100" stroke="var(--p-${p.k.slice(2)})" stroke-dasharray="${Math.max(0, len - .8)} 100" stroke-dashoffset="${-(at + .4)}"/>`; at += len; return c; }).join("");
 
@@ -719,10 +749,26 @@ import { humanCheck } from "./human.mjs";
       const c = $(`[data-f="${f}"]`);
       c.classList.add("hit"); c.style.setProperty("--pc", `var(--p-${ps[0].k.slice(2)})`);
       c.querySelector(".fr-p").textContent = "−" + ps.reduce((a, p) => a + p.pts, 0);
-      c.dataset.why = [c.dataset.why, ...ps.map(why)].filter(Boolean).join("\n");
+      setWhy(c, [c.dataset.why, ...ps.map(why)].filter(Boolean).join("\n"));
     }
     for (const p of r.parts) for (const el of $$(`.pr [data-p="${p.k.slice(2)}"]`)) {
-      el.classList.add("hit"); el.style.setProperty("--pc", `var(--p-${p.k.slice(2)})`); el.dataset.why = why(p);
+      el.classList.add("hit"); el.style.setProperty("--pc", `var(--p-${p.k.slice(2)})`); setWhy(el, why(p));
+    }
+    // notes the score computed that the cells above do not already say: attach them to the source row whose answer
+    // explains them, so hover or tap on that row reaches the sentence (no extra block, no layout move)
+    const NOTE_ROW = { n_bogon: "lists", n_unannounced: "routing", n_rpki_invalid: "routing", n_route_low: "routing", n_route_moas: "routing",
+      n_anycast: "ipinfo", n_torrelay: "lists", n_risky_ports: "shodan", n_scan_tags: "shodan" };
+    for (const n of r.notes || []) {
+      const row = PR[NOTE_ROW[n.k]];
+      if (!row || row.hidden || row.classList.contains("na")) continue;
+      setWhy(row, [row.dataset.why, noteText(n)].filter(Boolean).join("\n"));
+    }
+    // the registry facts the score already carries (the RIR, the registration date, the country it was registered in)
+    // sit on the RDAP row's explanation when the row answered
+    const rd = PR.rdap;
+    if (rd && !rd.hidden && !rd.classList.contains("na") && (s.regDate || s.rir)) {
+      const bits = [s.rir, s.regDate, s.regCc && t(s.regFrom === "rir" ? "x_reg" : "x_as_cc", { c: country(s.regCc) })].filter(Boolean).join(" · ");
+      if (bits) setWhy(rd, [rd.dataset.why, bits].filter(Boolean).join("\n"));
     }
 
     const ex = exitFor(CUR.ip); if (ex && !ex.cc && s.cc) { ex.cc = s.cc; if (exFinished) renderExits(); }
@@ -750,12 +796,6 @@ import { humanCheck } from "./human.mjs";
       (F.vpn.of || F.proxy.of) && { label: t("fl_anon"), value: F.vpn.yes || F.proxy.yes ? `${Math.max(F.vpn.yes, F.proxy.yes)}/${Math.max(F.vpn.of, F.proxy.of)}` : t("fs_clean") },
     ].filter(Boolean).slice(0, 4);
     const RANK = { bad: 0, warn: 1, good: 2 };
-    const noteText = n => {
-      const p = { ...n.p };
-      for (const k of ["reg", "cc"]) if (p[k]) p[k] = country(p[k]);
-      if (Array.isArray(p.list)) p.list = list(n.k === "n_geo_split" ? p.list.map(country) : p.list);
-      return t(n.k, p);
-    };
     const findings = r.notes.filter(n => n.lv in RANK).sort((a, b) => RANK[a.lv] - RANK[b.lv]).slice(0, 4)
       .map(n => ({ level: n.lv === "good" ? "ok" : n.lv, text: noteText(n) }));
     const facts = { score: r.score, grade: r.grade };
@@ -854,6 +894,17 @@ import { humanCheck } from "./human.mjs";
     const l = $("#v6Link"); l.hidden = !(v6 && (checked || none));
     if (!l.hidden) $("#v6T").textContent = t(checked ? "v6_more" : "v6_none");
   }
+  // multiple exits -> the batch page compares them in one table; the addresses travel in sessionStorage (this tab
+  // only), never in the URL, and the batch page sends them as X-MS-Exits so a check of one's own exit skips Turnstile
+  const EX_BATCH_K = "ipqs:batch";
+  const exBatch = $("#exBatch");
+  if (exBatch) exBatch.onclick = e => {
+    const ips = [...EX.values()].map(x => x.ip).filter(x => x && isPublic(x)).slice(0, 20);
+    if (ips.length < 2) return;
+    e.preventDefault();
+    try { sessionStorage.setItem(EX_BATCH_K, JSON.stringify(ips)); } catch (err) {}
+    location.href = exBatch.href;
+  };
   function markExit(ip) {
     const x = exitFor(ip);
     $$("#exList .xr").forEach(li => li.classList.toggle("on", !!x && li.dataset.ip === x.ip));
@@ -867,6 +918,7 @@ import { humanCheck } from "./human.mjs";
     rememberExits([selfIp, ...list.flatMap(x => [x.ip, ...(x.ips || [])])]);
     $("#exList").innerHTML = list.length ? list.map(x => `<li class="xr" data-ip="${esc(x.ip)}" tabindex="0" role="button">${flag(x.cc)}<b>${esc(x.ip)}</b><span class="m">${esc(x.cc ? country(x.cc) : "")}</span></li>`).join("")
       : `<li class="xr none"><span class="m">${esc(t("none"))}</span></li>`;
+    const eb = $("#exBatch"); if (eb) eb.hidden = list.length < 2;
     $$("#exList .xr[data-ip]").forEach(li => {
       const go = () => { input.value = ""; run(li.dataset.ip === selfIp ? null : li.dataset.ip, true); };
       li.onclick = go; li.onkeydown = e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); go(); } };
@@ -1323,10 +1375,11 @@ import { humanCheck } from "./human.mjs";
     g.textBaseline = "middle"; font(700, 112, true); text(String(r.score), cx, cy - 16, C.fg, "center");
     font(800, 40); text(fit(t("grade", { g: r.grade }), 2 * R - 70), cx, cy + 64, GC, "center"); g.textBaseline = "alphabetic";
 
-    // the verdict and where the points went
+    // the verdict and where the points went (the card draws the main issue alone; the grade's own sentence when there
+    // are no deductions)
     const vx = cx + R + 64, vw = W - P - vx;
     font(800, 62); text(fit(t("g_" + r.grade), vw), vx, cy - 70, GC);
-    font(500, 26); const dl = wrap(t("d_" + r.grade), vw, 3); dl.forEach((l, i) => text(l, vx, cy - 22 + i * 38, C.mu));
+    font(500, 26); const dl = wrap(verdictOf(r, t).issue || t("d_" + r.grade), vw, 3); dl.forEach((l, i) => text(l, vx, cy - 22 + i * 38, C.mu));
     let px = vx, py = cy - 22 + dl.length * 38 + 30;
     font(600, 24);
     for (const p of r.parts) {
@@ -1356,8 +1409,9 @@ import { humanCheck } from "./human.mjs";
     uses.forEach((u, i) => {
       const x = P + i * uw, col = lvOf(u);
       if (i) { g.strokeStyle = C.line; g.lineWidth = 2; g.beginPath(); g.moveTo(x, L.uses + 16); g.lineTo(x, L.uses + 92); g.stroke(); }
-      font(500, 22); text(fit(u.querySelector(".uc-l").textContent.trim(), uw - 36), x + 18, L.uses + 58, C.mu);
-      font(700, 26); text(fit(u.querySelector(".uc-v").textContent.trim(), uw - 36), x + 18, L.uses + 92, col);
+      const ul = u.querySelector(".uc-l").textContent.trim(), uv = u.querySelector(".uc-v").textContent.trim();
+      font(500, kit.fit(g, ul, uw - 36, 22, 16, 500)); text(ul, x + 18, L.uses + 58, C.mu);
+      font(700, kit.fit(g, uv, uw - 36, 26, 16, 700)); text(uv, x + 18, L.uses + 92, col);
     });
     if (SNAP.cf) {
       const col = { pass: C.ok, click: C.warn, fail: C.bad }[SNAP.cf], yy = L.uses + 108 + 62;

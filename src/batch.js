@@ -79,9 +79,19 @@ import { endpoints } from "./egress.js";
   box.placeholder = t("b_ph");
   const say = (k, v) => { hint.textContent = t(k, v); };
   say("b_hint", { n: MAX });
-  // ?ips=1.1.1.1,8.8.8.8 fills the box (nothing is checked until the button is pressed)
+  // ?ips=1.1.1.1,8.8.8.8 fills the box (nothing is checked until the button is pressed); the main page's "compare all
+  // exits" link hands its exits over in sessionStorage instead (not in the URL, history or logs) and starts at once
   const pre = new URLSearchParams(location.search).get("ips");
+  let handed = null;
+  if (!/^#b=/.test(location.hash)) {
+    try {
+      const a = JSON.parse(sessionStorage.getItem("ipqs:batch") || "null");
+      if (!pre && Array.isArray(a) && a.length) handed = a.filter(x => typeof x === "string" && x).slice(0, MAX);
+      sessionStorage.removeItem("ipqs:batch");
+    } catch (e) {}
+  }
   if (pre) box.value = pre.split(/[\s,]+/).filter(Boolean).join("\n");
+  else if (handed && handed.length) box.value = handed.join("\n");
 
   /* ---------- the table ---------- */
   let rows = [], sort = { col: "i", dir: 1 }, shared = false, at = null;
@@ -223,10 +233,18 @@ import { endpoints } from "./egress.js";
   let run = 0, pauseUntil = 0;
   const sleep = ms => new Promise(r => setTimeout(r, ms));
   async function check(ip, me) {
+    let exits = [];
+    try { const a = JSON.parse(sessionStorage.getItem("ipqs:exits") || "[]"); if (Array.isArray(a)) exits = a; } catch (e) {}
     for (let tries = 0; tries < 4; tries++) {
       while (Date.now() < pauseUntil) { if (me !== run) return null; await sleep(500); }
-      // same-origin, so the clearance cookie a passed human check leaves rides along and the batch does not ask again
-      const send = tok => AUTH.load("/api/check?ip=" + encodeURIComponent(ip), { credentials: "same-origin", signal: AbortSignal.timeout(30000), headers: tok ? { "X-Turnstile-Token": tok } : {} });
+      // same-origin, so the clearance cookie a passed human check leaves rides along and the batch does not ask again.
+      // An address this tab knows as the visitor's own exit also names them (X-MS-Exits), as the main page does.
+      const send = tok => {
+        const headers = {};
+        if (tok) headers["X-Turnstile-Token"] = tok;
+        if (exits.includes(ip)) headers["X-MS-Exits"] = exits.join(",");
+        return AUTH.load("/api/check?ip=" + encodeURIComponent(ip), { credentials: "same-origin", signal: AbortSignal.timeout(30000), headers });
+      };
       let res = await send(TSTOK);
       if (res.status === 403) {
         let j = {}; try { j = await res.clone().json(); } catch (e) {}
@@ -557,5 +575,7 @@ import { endpoints } from "./egress.js";
       import("/assets/share/share.js?v=11").then(({ received }) =>
         received({ lang: LANG, ts: Date.parse(P.at) || Date.now(), at: segs.length ? $("#seg") : $("#res"), test: () => { location.href = SELF; } }), () => {});
     }
+  } else if (handed && handed.length) {
+    setTimeout(() => go.click(), 0);
   }
 })();

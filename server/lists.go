@@ -6,8 +6,8 @@ package main
 //   proxy  IP2Proxy PX1 LITE: open public proxies (free with attribution; needs the account's download token)
 //   bad    IPsum: addresses on many public blocklists, each with a score (how many lists name it)
 //   tor    the Tor Project's exit list
-//   vpn    X4BNet lists_vpn, output/vpn: VPN providers' ranges (MIT)
-//   dc     X4BNet lists_vpn, output/datacenter: data centres and VPNs, anything not an eyeball network (MIT)
+//   vpn    X4BNet lists_vpn, output/vpn: VPN providers' ranges (IPv4 and IPv6; MIT)
+//   dc     X4BNet lists_vpn, output/datacenter: data centres and VPNs, anything not an eyeball network (IPv4 and IPv6; MIT)
 //   drop   Spamhaus DROP: ranges hijacked or run by criminals
 //   relay  Apple iCloud Private Relay egress ranges (IPv4 and IPv6; Apple's public endpoint)
 //   torrelay  the Tor Project's running relays (IPv4 and IPv6; Onionoo), to tell a relay from an exit
@@ -187,6 +187,7 @@ type Index struct {
 	Tor               Bits
 	VPN               Ranges
 	DC                Ranges
+	VPN6, DC6         Ranges6
 	Drop              Ranges
 	Relay4, TorRelay4 Ranges
 	Relay6, TorRelay6 Ranges6
@@ -197,7 +198,8 @@ type Index struct {
 	Bogon6            Ranges6
 }
 
-// IPLists: what the lists say about one address. The IPv4-only lists are false for IPv6.
+// IPLists: what the lists say about one address. Proxy, Bad, Tor and Drop are IPv4 only; VPN and DC read the v6
+// X4BNet lists for IPv6 as well, Relay/TorRelay/ASNDrop cover both families.
 type IPLists struct {
 	Proxy    bool      `json:"proxy"`
 	Bad      int       `json:"bad"`
@@ -244,9 +246,11 @@ func (idx *Index) OfIP(a netip.Addr, asns []int) (out IPLists) {
 		out.TorRelay = idx.TorRelay4.Has(u)
 		out.At = idx.oldest("proxy", "bad", "tor", "vpn", "dc", "drop", "relay", "torrelay", "asndrop")
 	case a.Is6() && !a.Is4In6():
+		out.VPN = idx.VPN6.Has(a)
+		out.DC = idx.DC6.Has(a)
 		out.Relay = idx.Relay6.Has(a)
 		out.TorRelay = idx.TorRelay6.Has(a)
-		out.At = idx.oldest("relay", "torrelay", "asndrop")
+		out.At = idx.oldest("vpn6", "dc6", "relay", "torrelay", "asndrop")
 	}
 	for _, asn := range asns {
 		if asn <= 0 {
@@ -736,8 +740,9 @@ func cloudRange6(s string) (A16, A16, bool) {
 	return range6(p.Masked())
 }
 
-// Team Cymru's fullbogon v6 list: one prefix per line.
-func parseBogon6(r io.Reader) (Ranges6, error) {
+// Plain v6 range lists: one prefix or address per line (comments with #, ;). Used by the fullbogon list and the
+// IPv6 halves of X4BNet's VPN and data-centre lists.
+func parseRanges6(r io.Reader) (Ranges6, error) {
 	var rs [][2]A16
 	sc := bufio.NewScanner(r)
 	for sc.Scan() {
@@ -759,6 +764,8 @@ var sources = map[string]string{
 	"tor":      "https://check.torproject.org/torbulkexitlist",
 	"vpn":      "https://raw.githubusercontent.com/X4BNet/lists_vpn/main/output/vpn/ipv4.txt",
 	"dc":       "https://raw.githubusercontent.com/X4BNet/lists_vpn/main/output/datacenter/ipv4.txt",
+	"vpn6":     "https://raw.githubusercontent.com/X4BNet/lists_vpn/main/output/vpn/ipv6.txt",
+	"dc6":      "https://raw.githubusercontent.com/X4BNet/lists_vpn/main/output/datacenter/ipv6.txt",
 	"drop":     "https://www.spamhaus.org/drop/drop.txt",
 	"relay":    "https://mask-api.icloud.com/egress-ip-ranges.csv",
 	"torrelay": "https://onionoo.torproject.org/details?type=relay&running=true&fields=or_addresses",
@@ -915,7 +922,7 @@ func Update(dir, token string, old *Index) (*Index, []error) {
 		}
 	}
 	var errs []error
-	for _, name := range []string{"proxy", "bad", "tor", "vpn", "dc", "drop", "relay", "torrelay", "asndrop",
+	for _, name := range []string{"proxy", "bad", "tor", "vpn", "dc", "vpn6", "dc6", "drop", "relay", "torrelay", "asndrop",
 		"aws", "gcp", "cf4", "cf6", "fastly", "bogon4", "bogon6"} {
 		url := sources[name]
 		if name == "proxy" {
@@ -935,7 +942,7 @@ func Update(dir, token string, old *Index) (*Index, []error) {
 		var asns []uint32
 		var cv4 []CloudRange
 		var cv6 []CloudRange6
-		var bog6 Ranges6
+		var r6m Ranges6
 		switch name {
 		case "proxy":
 			err = loadPX1(path, b)
@@ -949,6 +956,8 @@ func Update(dir, token string, old *Index) (*Index, []error) {
 			err = withFile(path, func(r io.Reader) error { return parseRelay(r, &rs, &r6) })
 		case "torrelay":
 			err = withFile(path, func(r io.Reader) error { return parseTorRelay(r, &rs, &r6) })
+		case "vpn6", "dc6":
+			err = withFile(path, func(r io.Reader) error { var e error; r6m, e = parseRanges6(r); return e })
 		case "asndrop":
 			err = withFile(path, func(r io.Reader) error {
 				var e error
@@ -968,7 +977,7 @@ func Update(dir, token string, old *Index) (*Index, []error) {
 				return parseLines(r, false, func(f, t uint32, _ int) { rs = append(rs, [2]uint32{f, t}) })
 			})
 		case "bogon6":
-			err = withFile(path, func(r io.Reader) error { var e error; bog6, e = parseBogon6(r); return e })
+			err = withFile(path, func(r io.Reader) error { var e error; r6m, e = parseRanges6(r); return e })
 		default:
 			err = withFile(path, func(r io.Reader) error {
 				return parseLines(r, false, func(f, t uint32, _ int) { rs = append(rs, [2]uint32{f, t}) })
@@ -976,7 +985,7 @@ func Update(dir, token string, old *Index) (*Index, []error) {
 		}
 		os.Remove(path)
 		if err == nil && len(b) == 0 && len(sc) == 0 && len(rs) == 0 && len(r6) == 0 && len(asns) == 0 &&
-			len(cv4) == 0 && len(cv6) == 0 && len(bog6.F) == 0 {
+			len(cv4) == 0 && len(cv6) == 0 && len(r6m.F) == 0 {
 			err = errors.New("empty")
 		}
 		if err != nil {
@@ -994,6 +1003,10 @@ func Update(dir, token string, old *Index) (*Index, []error) {
 			idx.VPN = merge(rs)
 		case "dc":
 			idx.DC = merge(rs)
+		case "vpn6":
+			idx.VPN6 = r6m
+		case "dc6":
+			idx.DC6 = r6m
 		case "drop":
 			idx.Drop = merge(rs)
 		case "relay":
@@ -1012,7 +1025,7 @@ func Update(dir, token string, old *Index) (*Index, []error) {
 		case "bogon4":
 			idx.Bogon = merge(rs)
 		case "bogon6":
-			idx.Bogon6 = bog6
+			idx.Bogon6 = r6m
 		}
 		idx.At[name] = time.Now().UTC()
 	}

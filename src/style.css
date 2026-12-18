@@ -152,6 +152,7 @@ h2 { font-size: 15px; font-weight: 700; }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .st { color: #111; } }
 .fc.hit { border-color: color-mix(in srgb, var(--pc) 55%, transparent); background: color-mix(in srgb, var(--pc) 9%, transparent); }
 .fc[data-why], .uc[data-why] { cursor: help; }
+.fc[data-why]:focus-visible, .uc[data-why]:focus-visible, .pr[data-why]:focus-visible, #facts [data-why]:focus-visible, #parts [data-why]:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
 /* a deduction hovered under the score flashes its cell */
 .fc.flash { animation: flash .9s ease-out; }
 @keyframes flash { 0%, 40% { box-shadow: 0 0 0 3px color-mix(in srgb, var(--pc, var(--ink)) 60%, transparent); } 100% { box-shadow: 0 0 0 0 transparent; } }

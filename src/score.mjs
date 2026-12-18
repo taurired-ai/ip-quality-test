@@ -203,34 +203,39 @@ export function assess(results, dnsbl = [], seg = null) {
 
   // ---- by use: good / warn / bad
   const hosting = type === "hosting";
+  // a /24 whose reverse names read as servers is evidence of a data centre even when no source asserts the type;
+  // the uses that assume "not a data centre" must not say yes on it (#149/#150)
   const uses = {};
   const set = (k, lv, why) => { uses[k] = { lv, why }; };
   // streaming: catalogs follow the location; VPN and data-center detection is what blocks
   if (torListed || rateMulti(flags.vpn) + rateMulti(flags.proxy) >= 0.5) set("stream", "bad", "u_stream_vpn");
   else if (hosting || anyFlag) set("stream", "warn", hosting ? "u_stream_dc" : "u_stream_flag");
+  else if (segDc) set("stream", "warn", "u_stream_seg");
   else if (native === false || ccs.length > 1) set("stream", "warn", "u_stream_geo");
-  else set("stream", "good", "u_stream_ok");
+  else set("stream", "good", typeInferred ? "u_stream_ok_guess" : "u_stream_ok");
   // AI services: region first, then reputation
   if (cc && AI_BLOCKED.includes(cc)) set("ai", "bad", "u_ai_region");
   else if (torListed || (risk !== null && risk >= 70)) set("ai", "bad", "u_ai_risk");
-  else if (hosting && (anyFlag || (risk !== null && risk >= 35))) set("ai", "warn", "u_ai_dc");
+  else if ((hosting || segDc) && (anyFlag || (risk !== null && risk >= 35))) set("ai", "warn", hosting ? "u_ai_dc" : "u_ai_seg");
   else set("ai", "good", "u_ai_ok");
   // search engines and Cloudflare-protected sites: CAPTCHAs follow reputation
   if (torListed || (risk !== null && risk >= 75) || bl.length >= 2) set("captcha", "bad", "u_captcha_bad");
-  else if ((risk !== null && risk >= 40) || (hosting && anyFlag) || bl.length) set("captcha", "warn", "u_captcha_some");
+  else if ((risk !== null && risk >= 40) || ((hosting || segDc) && anyFlag) || bl.length) set("captcha", "warn", "u_captcha_some");
   else set("captcha", "good", "u_captcha_ok");
   // sign-ups and payments: fraud checks weigh risk scores, anonymizers and data centers
   if (torListed || (risk !== null && risk >= 70) || flags.abuser.yes >= 2) set("account", "bad", "u_account_bad");
-  else if ((risk !== null && risk >= 35) || anyFlag || hosting || flags.abuser.yes) set("account", "warn", "u_account_some");
+  else if ((risk !== null && risk >= 35) || anyFlag || hosting || segDc || flags.abuser.yes) set("account", "warn", segDc ? "u_account_seg" : "u_account_some");
   else set("account", "good", "u_account_ok");
   // sending mail directly: blocklists, and home connections are refused by policy. When the type is only a guess, the
-  // address's own reverse-DNS facts say why first; the home rule still answers when they are clean.
+  // address's own reverse-DNS facts say why first; the home rule still answers when they are clean, with a sentence
+  // that says it is a guess. A /24 that reads as servers says that instead.
   const home = type === "residential" || type === "mobile";
   if (bl.length) set("mail", mailBad ? "bad" : "warn", mailBad ? "u_mail_listed" : "u_mail_minor");
-  else if (home && !typeInferred) set("mail", "warn", "u_mail_home");
+  else if (home && !typeInferred && !segDc) set("mail", "warn", "u_mail_home");
   else if (!host) set("mail", "warn", "u_mail_rdns");
   else if (ptr.fcrdns === false) set("mail", "warn", "u_mail_fcrdns");
-  else if (home) set("mail", "warn", "u_mail_home");
+  else if (home && segDc) set("mail", "warn", "u_mail_seg");
+  else if (home) set("mail", "warn", typeInferred ? "u_mail_home_guess" : "u_mail_home");
   else set("mail", "good", "u_mail_ok");
 
   // ---- how much the verdict rests on: the sources that answered, the ones that said anything about risk, and

@@ -82,6 +82,30 @@ func TestParseTorRelay(t *testing.T) {
 	}
 }
 
+func TestParseIPv6VPNAndDC(t *testing.T) {
+	vpn, err := parseRanges6(strings.NewReader("# comment\n; also comment\n2001:550:1d05::/48\nnot-a-prefix\n"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	dc, err := parseRanges6(strings.NewReader("2001:468::/32\n"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	when := time.Now().UTC()
+	idx := &Index{VPN6: vpn, DC6: dc, ASNDrop: []uint32{24940},
+		At: map[string]time.Time{"vpn6": when, "dc6": when, "asndrop": when}}
+	in := idx.OfIP(netip.MustParseAddr("2001:550:1d05::1"), nil)
+	if !in.VPN || in.DC || in.At.IsZero() {
+		t.Fatalf("v6 vpn %+v", in)
+	}
+	if out := idx.OfIP(netip.MustParseAddr("2001:550:1d06::1"), nil); out.VPN || out.DC {
+		t.Fatalf("outside vpn %+v", out)
+	}
+	if d := idx.OfIP(netip.MustParseAddr("2001:468:1::1"), nil); !d.DC || d.VPN {
+		t.Fatalf("v6 dc %+v", d)
+	}
+}
+
 func TestParseASNDrop(t *testing.T) {
 	asns, err := parseASNDrop(strings.NewReader(`{"asn":2601,"rir":"ripencc"}
 {"asn":245,"rir":"arin"}
