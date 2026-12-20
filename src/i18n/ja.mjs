@@ -406,4 +406,7 @@ export default {
   x_route: "広告開始：",
   x_otx: "OTX 情報：",
   x_otx_white: "OTX ホワイトリスト",
+  radar_human: "人間", radar_bot: "自動化",
+  x_radar_asn: "所属ネットワーク：",
+  x_radar_note: "Cloudflare Radar（CC BY-NC 4.0）：このネットワークの直近 7 日の HTTP リクエストのうち、Cloudflare が人間／自動化と判定した割合です。ネットワーク全体の値で、この IP そのものではありません。",
 };

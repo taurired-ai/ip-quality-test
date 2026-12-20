@@ -19,7 +19,7 @@
 //   POST /api/turnstile       {token}: verifies a token the page's Turnstile widget handed back (siteverify)
 // Answers are cached per address for CACHE_TTL seconds, so a busy address costs the sources one lookup.
 import { family, canon, isPublic, reverse } from "./ip.mjs";
-import { SOURCES, DNSBL, ELSEWHERE } from "./sources.mjs";
+import { SOURCES, DNSBL, ELSEWHERE, radarShare } from "./sources.mjs";
 import { assess } from "./score.mjs";
 import { kindOf } from "./seg.mjs";
 import { decode, unpackResults, SHARE_PATH } from "./share.mjs";
@@ -27,6 +27,9 @@ import * as I18N from "./langs.mjs";
 
 const CACHE_TTL = 6 * 3600;
 const CACHE_VER = "v1";
+// Cloudflare Radar is AS-level: cached by ASN (not by address), for 12 hours; a missing answer is kept briefly so an
+// AS without data is not asked again on every check. A check waits at most this long for an ASN from the other sources.
+const RADAR_TTL = 12 * 3600, RADAR_FAIL_TTL = 600, RADAR_WAIT = 3500;
 // The fresh-lookup limit the LIMIT binding enforces (wrangler.toml): said in the headers and the JSON, so scripts
 // can read the policy instead of guessing. Keep the two in step when the binding changes.
 const RATE_LIMIT = 20, RATE_WINDOW = 60;
@@ -251,6 +254,55 @@ async function segNear(env, ip, v, ctx) {
   return near;
 }
 
+// Cloudflare Radar: share of the AS's HTTP requests in the last 7 days that Cloudflare classified as likely human vs
+// likely automated. Only the ASN goes to Cloudflare, never the checked or visitor address; answers (and failures) are
+// cached by ASN in Cloudflare's cache. Absent RADAR_TOKEN leaves the source off.
+async function radarBot(env, asn, ctx) {
+  if (!env.RADAR_TOKEN || !asn) return null;
+  const key = new Request(`https://ipqs.cache/${CACHE_VER}/radar/${asn}`);
+  const hit = await caches.default.match(key).catch(() => null);
+  if (hit) {
+    const j = await hit.json().catch(() => null);
+    return j && j.ok ? j.d : null;
+  }
+  let d = null;
+  try {
+    const r = await fetch(`https://api.cloudflare.com/client/v4/radar/http/summary/BOT_CLASS?asn=${encodeURIComponent(asn)}&dateRange=7d&format=json`, {
+      headers: { Authorization: `Bearer ${env.RADAR_TOKEN}`, Accept: "application/json" },
+      signal: AbortSignal.timeout(4000),
+    });
+    if (r.ok) {
+      const j = await r.json();
+      if (j && j.success === true) d = radarShare(j);
+    }
+  } catch (e) {}
+  if (ctx && ctx.waitUntil) ctx.waitUntil(caches.default.put(key, new Response(JSON.stringify({ ok: !!d, d }), {
+    headers: { "Content-Type": "application/json", "Cache-Control": `public, max-age=${d ? RADAR_TTL : RADAR_FAIL_TTL}` },
+  })).catch(() => {}));
+  return d;
+}
+
+// The first ASN any answered source gave (for the cached-answer path, where the answers are already in hand).
+function firstAsn(sources) {
+  for (const r of sources) {
+    if (r && r.ok && r.d && r.d.asn != null && Number.isFinite(+r.d.asn) && +r.d.asn > 0) return +r.d.asn;
+  }
+  return null;
+}
+
+// A promise for the first ASN the running sources report: resolves as soon as one answers, or null when they are all
+// done or after RADAR_WAIT, so a check with no ASN never waits on Radar instead of finishing.
+function asnGate() {
+  let resolve, finished = false;
+  const timer = setTimeout(() => finish(null), RADAR_WAIT);
+  const p = new Promise(r => { resolve = r; });
+  function finish(v) {
+    if (finished) return;
+    finished = true; clearTimeout(timer); resolve(v);
+  }
+  return { p, see(v) { if (v != null && Number.isFinite(+v) && +v > 0) finish(+v); }, done() { finish(null); } };
+}
+
 // keyed: does this deployment have the secrets a source needs?
 const enabled = (s, env) => !s.key || s.key.every(k => env[k]);
 
@@ -297,16 +349,33 @@ async function collect({ request, env, ctx, ip, self, v, hit, skip, send }) {
     // subrequests and seconds; the page still asks its own browser-retry sources after the result.
     // Sources added since the answer was cached are asked now, and ones no longer used are dropped.
     const ctx2 = { env, torList };
-    const missing = SOURCES.filter(s => !s.own && !skip[s.id] && !raw.sources.some(r => r.id === s.id));
-    raw.sources = [...raw.sources.filter(r => SOURCES.some(s => s.id === r.id && !skip[s.id])), ...await Promise.all(missing.map(s => runSource(s, ip, ctx2)))];
+    const kept = raw.sources.filter(r => SOURCES.some(s => s.id === r.id && !skip[s.id]));
+    const missing = SOURCES.filter(s => !s.own && !skip[s.id] && !kept.some(r => r.id === s.id));
+    if (missing.length) {
+      // an old cached answer has no Radar row: the ASN is already in the cached sources, so ask Radar by ASN now
+      const ctx3 = { ...ctx2, asnP: Promise.resolve(firstAsn(kept)), radarBot: (e, asn) => radarBot(e, asn, ctx) };
+      raw.sources = [...kept, ...await Promise.all(missing.map(s => runSource(s, ip, ctx3)))];
+    } else raw.sources = kept;
     for (const r of raw.sources) await send({ t: "src", ...r });
     for (const b of raw.dnsbl) await send({ t: "bl", ...b });
   } else {
     const ctx2 = { env, torList };
     const list = SOURCES.filter(s => !s.own && !skip[s.id]);
+    // Radar needs the ASN another source reports: it waits on the first one, while every source still runs at once
+    const gate = asnGate();
+    const ctx3 = { ...ctx2, asnP: gate.p, radarBot: (e, asn) => radarBot(e, asn, ctx) };
+    const jobs = list.map(s => {
+      const p = runSource(s, ip, ctx3).then(r => {
+        if (s.id !== "radar" && r.ok && r.d) gate.see(r.d.asn);
+        send({ t: "src", ...r });
+        return r;
+      });
+      return { radar: s.id === "radar", p };
+    });
+    Promise.all(jobs.filter(j => !j.radar).map(j => j.p)).then(() => gate.done());
     // the /24 portrait is asked beside the sources, never after them
     const [sources, bl, seg] = await Promise.all([
-      Promise.all(list.map(s => runSource(s, ip, ctx2).then(r => { send({ t: "src", ...r }); return r; }))),
+      Promise.all(jobs.map(j => j.p)),
       dnsbl(ip, b => send({ t: "bl", ...b })),
       segNear(env, ip, v, ctx),
     ]);

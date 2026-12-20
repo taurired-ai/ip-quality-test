@@ -406,4 +406,7 @@ export default {
   x_route: "Angekündigt seit:",
   x_otx: "OTX-Pulses:",
   x_otx_white: "OTX-Whitelist",
+  radar_human: "Mensch", radar_bot: "Automatisiert",
+  x_radar_asn: "Netzwerk:",
+  x_radar_note: "Cloudflare Radar (CC BY-NC 4.0): Anteil der HTTP-Anfragen dieses Netzwerks in den letzten 7 Tagen, die Cloudflare als wahrscheinlich menschlich bzw. automatisiert eingestuft hat. Gilt für das ganze Netzwerk, nicht für diese IP.",
 };

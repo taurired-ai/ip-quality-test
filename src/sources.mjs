@@ -86,6 +86,26 @@ export function ccOfName(name) {
   return CC_OF.get(String(name).toLowerCase());
 }
 
+// Cloudflare Radar's HTTP bot-class summary (summary_0): the share of requests classified as likely human vs
+// likely automated for an AS over the date range asked. Returns null when the answer carries neither figure.
+export function radarShare(j) {
+  const s = (j && j.result && j.result.summary_0) || {};
+  const num = (...keys) => {
+    for (const k of keys) {
+      if (s[k] === undefined || s[k] === null || s[k] === "") continue;
+      const v = Number(s[k]);
+      if (Number.isFinite(v)) return v;
+    }
+    return null;
+  };
+  let human = num("human", "LIKELY_HUMAN");
+  const bot = num("bot", "LIKELY_AUTOMATED");
+  if (human === null && bot === null) return null;
+  if (human === null) human = 100 - bot;
+  human = Math.max(0, Math.min(100, Math.round(human)));
+  return { human, bot: 100 - human };
+}
+
 export const SOURCES = [
   {
     // Only for the visitor's own address: what Cloudflare's edge sees for this very request
@@ -404,6 +424,21 @@ export const SOURCES = [
   },
 
   /* ---- sources that need a free API key (set as Worker secrets; skipped without them) ---- */
+  {
+    // Cloudflare Radar's bot classification for the address's network (AS), over the last 7 days: the share of HTTP
+    // requests Cloudflare judged likely human vs likely automated. AS-level, not about this address; displayed, never scored.
+    id: "radar", name: "Cloudflare Radar", key: ["RADAR_TOKEN"],
+    site: ip => "https://radar.cloudflare.com/ip/" + encodeURIComponent(ip),
+    async run(ip, { env, asnP, radarBot }) {
+      if (!asnP || !radarBot) throw new Error("server only");
+      const asn = await asnP;
+      if (!asn) throw new Error("no asn");
+      const d = await radarBot(env, asn);
+      if (!d) throw new Error("no data");
+      return { human: d.human, bot: d.bot,
+        extra: [["x_radar_asn", "AS" + asn], ["x_radar_note", ""]] };
+    },
+  },
   {
     id: "ipqs", name: "IPQualityScore", key: ["IPQS_KEY"],
     site: ip => "https://www.ipqualityscore.com/free-ip-lookup-proxy-vpn-test/lookup/" + ip,

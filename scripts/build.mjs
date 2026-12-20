@@ -27,7 +27,7 @@ export const FINDS = [...PROFILE, ...USES];
 // the source groups of the second card, in the order the rows are drawn
 const nameOf = id => (SOURCES.find(s => s.id === id) || DNSBL.find(s => s.id === id)).name;
 export const GROUPS = [
-  ["intel", ["lists", "cloudflare", "ipapi", "ipquery", "ipapiis", "ipinfo", "ipwho", "ipsb", "iplocation", "geojs", "isc", "otx", "proxycheck", "ip2location", "ipqs", "abuseipdb", "scamalytics", "ipdata"]],
+  ["intel", ["lists", "cloudflare", "radar", "ipapi", "ipquery", "ipapiis", "ipinfo", "ipwho", "ipsb", "iplocation", "geojs", "isc", "otx", "proxycheck", "ip2location", "ipqs", "abuseipdb", "scamalytics", "ipdata"]],
   ["reg", ["rdap", "ipguide", "routing", "ptr", "shodan", "tor"]],
   ["dnsbl", DNSBL.map(x => x.id)],
 ].map(([g, ids]) => [g, ids.map(id => [id, nameOf(id)])]);
@@ -193,7 +193,9 @@ export async function build({ check = false } = {}) {
 > ${DNSBL.length} DNS blocklists about an address, then gives a 0–100 score (A–F), whether it is residential or data
 > center, native or broadcast (registered country vs. location), VPN/proxy/Tor flags, and what that means for
 > streaming, AI services, CAPTCHAs, sign-ups and sending mail. Each source's answer is shown with a link to check it.
-> ${keyedSources.length} more sources need an API key (${keyedSources.map(s => s.name).join(", ")}); the live 1ms.dog site does not enable them.
+> ${keyedSources.length} more sources need an API key (${keyedSources.map(s => s.name).join(", ")}); the live 1ms.dog site enables
+> Cloudflare Radar (the address network's human/bot HTTP traffic share, shown only and never scored) and leaves the rest
+> off unless configured.
 
 - Page: ${SITE}/ (also ${langs.slice(1).map(([, s]) => "/" + s + "/").join(", ")})
 - Any address or hostname: ${SITE}/?ip=8.8.8.8

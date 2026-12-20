@@ -406,4 +406,7 @@ export default {
   x_route: "Объявлен с:",
   x_otx: "Пульсы OTX:",
   x_otx_white: "Белый список OTX",
+  radar_human: "Люди", radar_bot: "Боты",
+  x_radar_asn: "Сеть:",
+  x_radar_note: "Cloudflare Radar (CC BY-NC 4.0): доля HTTP-запросов этой сети (AS) за 7 дней, которые Cloudflare отнёс к вероятным людям или ботам. Характеристика всей сети, а не этого IP.",
 };

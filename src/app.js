@@ -265,6 +265,8 @@ import { verdictOf, verdictText } from "./verdict.mjs";
   // what one source said, on one line: where, what kind of network, any flag; the registry sources say where the
   // block is registered, Shodan which ports are open, the Tor list whether it is an exit
   function answerOf(id, d) {
+    if (id === "radar" && typeof d.human === "number")
+      return `<span>${esc(t("radar_human"))} <b>${d.human}%</b></span><span class="m">· ${esc(t("radar_bot"))} ${d.bot}%</span>`;
     const out = [];
     if (d.cc) out.push(`<span class="pl" title="${esc(country(d.cc))}">${flag(d.cc)}${esc(d.cc)}</span>`);
     else if (d.regCc || d.asCc) out.push(`<span class="pl">${flag(d.regCc || d.asCc)}${esc(t(d.regCc ? "g_reg_cc" : "g_as_cc"))}</span>`);

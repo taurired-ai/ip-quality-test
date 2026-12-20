@@ -527,3 +527,21 @@ tool, 41 % phones) found the remaining gaps were in how the evidence is read, no
   exits" link under the list hands them to `/batch/` through `sessionStorage` (never the URL), which clears the key,
   fills the box and starts at once; `X-MS-Exits` rides on the batch's own-exit checks as on the main page.
 
+## Cloudflare Radar's network-level human/bot share (2026-12-20)
+
+After revisiting the earlier "ignore for now" note once a Radar token was on hand, the owner chose to add only the
+human/bot ratio, not an AS profile, bot makeup, speed data or per-IP probability. Cloudflare Radar's
+`http/summary/BOT_CLASS?asn=<ASN>&dateRange=7d` is the only free source for this, and it is AS-level: it returns the
+share of Cloudflare-observed HTTP requests from the address's network that Cloudflare classified as likely human
+(score ≥30) vs likely automated (score <30); there is no IP filter and no per-address figure.
+
+The optional `radar` source (`RADAR_TOKEN`, Cloudflare API token with `Account → Radar → Read`) runs after any other
+source reports an ASN (the Worker waits up to 3.5 s for the first one, never an extra address lookup). Only the ASN
+leaves the Worker, not the checked or visitor address. Answers are cached per ASN for 12 hours (missing/error
+answers for 10 minutes), so the call count stays far below Cloudflare's 1,200-requests-per-5-minutes API limit.
+The page shows the two percentages on the source row with a tooltip naming the AS and saying it describes the whole
+network, not the IP; `src/score.mjs` does not read the answer, so score, deductions, grade, ceilings, uses and risk
+source count are unchanged (it still counts as an answered source in the confidence line, like RDAP or PTR). Shared
+links keep only the two percentages (never the ASN); older cached answers get the new source added on the next hit.
+The Radar API data is CC BY-NC 4.0; the source row links to the address's Radar page and the README credits it.
+

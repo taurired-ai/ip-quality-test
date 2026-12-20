@@ -22,9 +22,10 @@ export { CodecError };
 
 export const FORMAT = 2;
 // What a link without the address keeps: the score reads these (the lists' findings, the RPKI verdict, whether the
-// reverse DNS name matches), and none of them names the address or its prefix
+// reverse DNS name matches), plus Cloudflare Radar's network-level human/bot share (no ASN or address in it). None of
+// them names the address or its prefix.
 const KEEP = ["cc", "regCc", "asCc", "rir", "type", "tor", "vpn", "proxy", "abuser", "relay", "risk", "anycast", "ports", "tags",
-  "lists", "announced", "rpki", "fcrdns"];
+  "lists", "announced", "rpki", "fcrdns", "human", "bot"];
 const BL = { 1: true, 0: false, 2: null };
 // Cloudflare's human check: the page's words for it and the link's letters
 const CF_CODE = { pass: "p", click: "c", fail: "f" };

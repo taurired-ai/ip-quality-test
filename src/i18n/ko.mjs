@@ -406,4 +406,7 @@ export default {
   x_route: "알린 시점:",
   x_otx: "OTX 정보:",
   x_otx_white: "OTX 화이트리스트",
+  radar_human: "사람", radar_bot: "자동화",
+  x_radar_asn: "소속 네트워크:",
+  x_radar_note: "Cloudflare Radar(CC BY-NC 4.0): 이 네트워크의 최근 7일 HTTP 요청 중 Cloudflare가 사람/자동화로 분류한 비율입니다. 네트워크 전체 기준이며 이 IP 자체를 뜻하지는 않습니다.",
 };
