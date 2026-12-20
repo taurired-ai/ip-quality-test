@@ -389,6 +389,7 @@ html[data-embed] { scrollbar-gutter: auto; overflow-x: hidden; }
 /* on touch screens the small links and the hide button get a finger-sized target; they look the same */
 @media (pointer: coarse) {
   .verdict .ul, .col > .ul, .sec-h .eg, .sec-h .mini, .sec-h .rp-btn { min-height: 32px; }
+  .nb-link { display: inline-flex; align-items: center; min-height: 24px; }
   .sec-h { height: auto; min-height: 22px; }
   .sec-h .mini { padding: 0 10px; }
 }
