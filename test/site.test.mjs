@@ -102,6 +102,8 @@ test("the network share sits under the network field and the verdict keeps only 
     "the radar share is a sub-line under the network fact in the address details");
   assert.ok(at('id="ulLink"') < uses && uses < cnt && cnt < srcs, "unlock is in the uses header; checkup is in the connection card");
   assert.ok(at('id="whoLink"') < at('id="facts"') && at('id="ckLink"') > cnt, "who link stays under the verdict; checkup moved into the connection header");
+  assert.match(h, /<div class="fgroup"><div class="fg-h"><span>[^<]+<\/span><button class="rp-btn" id="rpBtn"/, "the report entry rides in the first group header");
+  assert.ok(!/data-i="h_finds"/.test(h), "the redundant findings heading is gone");
   assert.ok(!/class="pms"/.test(h), "source query times are a tooltip detail, not a table column");
 });
 

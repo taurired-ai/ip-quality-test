@@ -520,8 +520,6 @@ import { verdictOf, verdictText } from "./verdict.mjs";
   // no answer instead of disappearing after the layout has painted.
   function radarSkeleton() {
     $("#radarV").innerHTML = '<span class="nb-sk"><i class="skl"></i></span><span class="nb-sk"><i class="skl"></i></span>';
-    $("#radarBarB").style.width = "0";
-    $("#radarBarH").style.width = "0";
     $("#radarLink").href = "https://radar.cloudflare.com/";
   }
   function radarReset(show = false) {
@@ -538,8 +536,6 @@ import { verdictOf, verdictText } from "./verdict.mjs";
     if (!m || !m.ok || !m.d || typeof m.d.human !== "number") {
       RADAR = null; box.hidden = false; box.classList.add("none");
       $("#radarV").innerHTML = `<span class="nb-none">${esc(t("radar_none"))}</span>`;
-      $("#radarBarB").style.width = "0";
-      $("#radarBarH").style.width = "0";
       if (link) link.href = "https://radar.cloudflare.com/";
       setWhy(box, t("radar_tip"));
       return;
@@ -548,8 +544,6 @@ import { verdictOf, verdictText } from "./verdict.mjs";
     RADAR = { asn, human: d.human, bot: d.bot };
     box.hidden = false; box.classList.remove("none");
     $("#radarV").innerHTML = `<span class="nb-p nb-a"><b>${d.bot}%</b> ${esc(t("radar_bot"))}</span><span class="nb-sep" aria-hidden="true">·</span><span class="nb-p nb-hp"><b>${d.human}%</b> ${esc(t("radar_human"))}</span>`;
-    $("#radarBarB").style.width = Math.max(0, Math.min(100, d.bot)) + "%";
-    $("#radarBarH").style.width = Math.max(0, Math.min(100, d.human)) + "%";
     if (link) link.href = asn ? "https://radar.cloudflare.com/as" + asn : "https://radar.cloudflare.com/";
     setWhy(box, t("radar_tip"));
   }

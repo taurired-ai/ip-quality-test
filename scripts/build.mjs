@@ -126,8 +126,9 @@ export async function build({ check = false } = {}) {
     // reputation it carries (proxy, Tor, fraud, abuse). The two former full-width cards are what left a row half empty
     const FWHAT = ["type", "native", "geo", "dnsbl"], FREP = ["anon", "tor", "risk", "abuse"];
     const cell = f => `<li class="fc" data-f="${f}"><span class="fc-l"><i class="st"></i><span class="fc-n">${esc(T("fl_" + f))}</span><span class="fc-s"></span></span><b class="fc-v"><span class="skl"></span></b><span class="fr-p"></span></li>`;
-    const fgroup = (label, cells) => `<div class="fgroup"><div class="fg-h"><span>${esc(T(label))}</span></div><ul class="fgrid">${cells.map(cell).join("")}</ul></div>`;
-    const finds = fgroup("fg_what", FWHAT) + fgroup("fg_rep", FREP);
+    const fgroup = (label, cells, extra = "") => `<div class="fgroup"><div class="fg-h"><span>${esc(T(label))}</span>${extra}</div><ul class="fgrid">${cells.map(cell).join("")}</ul></div>`;
+    // the report entry rides in the first group's header, so the findings need no second "Findings" heading beside it
+    const finds = fgroup("fg_what", FWHAT, `<button class="rp-btn" id="rpBtn" type="button" hidden>${esc(T("rp_wrong"))}</button>`) + fgroup("fg_rep", FREP);
     // the uses: one soft strip; its header carries the unlock check link when the shell names that tool and this is
     // the visitor's own check (app.js hides it otherwise)
     const UL_SVG = '<svg class="xl" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 2.5h4.5V7M13.5 2.5 7.5 8.5M12 10v3.5H2.5V4H6"/></svg>';

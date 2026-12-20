@@ -102,13 +102,13 @@ h2 { font-size: 15px; font-weight: 700; }
 .kv li > span { color: var(--muted); font-size: 12.5px; }
 .kv b { font-weight: 500; overflow-wrap: anywhere; min-width: 0; }
 .kv b .m { font-weight: 400; font-size: 12.5px; }
-/* Cloudflare Radar's network-level (AS) human/bot share sits under the network value, not as a separate chart.
-   Both segments fill the 100% bar (neutral slate for automated, the page accent for human); neither is an empty track. */
+/* Cloudflare Radar's network-level (AS) human/bot share sits under the network value as a compact text line,
+   never a chart or a separate card. */
 .kv li.kv-net { row-gap: 3px; }
 .kv li > .nb { grid-column: 2; grid-row: 2; align-self: center; }
 .nb { display: flex; flex-wrap: wrap; align-items: center; gap: 3px 6px; min-height: 22px; font-size: 12px; line-height: 1.4; color: var(--muted); cursor: help; }
 .nb[hidden] { display: none !important; }
-.nb.none .nb-bar, .nb.none .nb-sep { display: none; }
+.nb.none .nb-sep { display: none; }
 .nb-v { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 2px 6px; }
 .nb-p { white-space: nowrap; }
 .nb-p b { font: 700 12.5px var(--f-num); color: var(--fg); font-variant-numeric: tabular-nums; margin-right: 2px; }
@@ -116,10 +116,6 @@ h2 { font-size: 15px; font-weight: 700; }
 .nb-sep { color: var(--muted); opacity: .55; }
 .nb-sk { display: inline-flex; }
 .nb-sk .skl { width: 46px; height: 12px; }
-.nb-bar { display: inline-flex; width: 84px; height: 6px; border-radius: 3px; overflow: hidden; background: var(--line); flex: none; }
-.nb-bar .nb-s { display: block; height: 100%; transition: width .35s ease; }
-.nb-bar .nb-b { background: color-mix(in srgb, var(--fg) 32%, var(--soft)); }
-.nb-bar .nb-h { background: var(--ink); }
 .nb-link { color: var(--ink); text-decoration: underline; text-decoration-thickness: 1px; text-decoration-color: color-mix(in srgb, var(--ink) 35%, transparent); text-underline-offset: 3px; }
 .nb-link:hover { text-decoration-color: currentColor; }
 .nb-i { width: 14px; height: 14px; flex: none; color: var(--muted); }
@@ -147,7 +143,8 @@ h2 { font-size: 15px; font-weight: 700; }
 .fgroup + .fgroup { margin-top: 14px; }
 /* a group's name and a hairline: one level below FINDINGS, in sentence case so the two don't read as equals */
 .fg-h { display: flex; align-items: center; gap: 10px; margin: 0 0 6px; font-size: 12px; font-weight: 500; color: var(--muted); }
-.fg-h::after { content: ""; flex: 1; height: 1px; background: var(--line); }
+.fg-h::after { content: ""; flex: 1; order: 1; height: 1px; background: var(--line); }
+.fg-h .rp-btn { order: 2; margin-left: 0; }
 .fc { position: relative; display: flex; flex-direction: column; gap: 3px; min-height: 58px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 10px; min-width: 0; }
 .fc-l { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; font-size: 12px; color: var(--muted); }
 .fc-n { min-width: 0; }
@@ -388,7 +385,7 @@ html[data-embed] { scrollbar-gutter: auto; overflow-x: hidden; }
 [data-embed] .bar { margin: 0; padding: 10px 0 2px; }
 /* on touch screens the small links and the hide button get a finger-sized target; they look the same */
 @media (pointer: coarse) {
-  .verdict .ul, .col > .ul, .sec-h .eg, .sec-h .mini, .sec-h .rp-btn { min-height: 32px; }
+  .verdict .ul, .col > .ul, .sec-h .eg, .sec-h .mini, .sec-h .rp-btn, .fg-h .rp-btn { min-height: 32px; }
   .nb-link { display: inline-flex; align-items: center; min-height: 24px; }
   .sec-h { height: auto; min-height: 22px; }
   .sec-h .mini { padding: 0 10px; }
