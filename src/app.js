@@ -254,19 +254,16 @@ import { verdictOf, verdictText } from "./verdict.mjs";
         (bad ? ` <span class="fail-n" data-why="${esc(t("src_fail_n", { n: bad }))}">✕${bad}</span>` : "") : "–";
     }
   }
-  function prSet(id, cls, answer, risk, ms, why) {
+  function prSet(id, cls, answer, risk, why) {
     const r = PR[id]; if (!r) return;
     r.className = "pr" + (cls ? " " + cls : "");
     r.querySelector(".pa").innerHTML = answer;
     r.querySelector(".pk").innerHTML = risk;
-    r.querySelector(".pms").textContent = ms;
     setWhy(r, why || "");
   }
   // what one source said, on one line: where, what kind of network, any flag; the registry sources say where the
   // block is registered, Shodan which ports are open, the Tor list whether it is an exit
   function answerOf(id, d) {
-    if (id === "radar" && typeof d.human === "number")
-      return `<span>${esc(t("radar_human"))} <b>${d.human}%</b></span><span class="m">· ${esc(t("radar_bot"))} ${d.bot}%</span>`;
     const out = [];
     if (d.cc) out.push(`<span class="pl" title="${esc(country(d.cc))}">${flag(d.cc)}${esc(d.cc)}</span>`);
     else if (d.regCc || d.asCc) out.push(`<span class="pl">${flag(d.regCc || d.asCc)}${esc(t(d.regCc ? "g_reg_cc" : "g_as_cc"))}</span>`);
@@ -287,9 +284,14 @@ import { verdictOf, verdictText } from "./verdict.mjs";
   // an extra fact with no value of its own (a flag the source set) keeps its label alone
   const detail = (m, d) => [d.org && (d.asn ? "AS" + d.asn + " " : "") + d.org, cityName(d.city),
     ...(d.extra || []).map(([k, v]) => t(k) + (v === "" ? "" : " " + (XV[k] ? XV[k](v) : v)))].filter(Boolean).join(" · ");
+  // source query time is kept in the row's tooltip and API JSON, not as a column in the table
+  const srcTime = m => m.ms != null ? t(m.browser ? "src_ms_browser" : "src_ms_srv", { ms: m.ms }) : "";
   function fillSource(m) {
-    if (!m.ok) { prSet(m.id, "fail", `<span class="m">${esc(t("src_fail"))}</span>`, "", "", m.err || ""); return; }
-    prSet(m.id, "", answerOf(m.id, m.d) + riskBadge(m.d.risk), "", m.ms != null ? m.ms + " ms" : "", detail(m, m.d));
+    if (!m.ok) {
+      prSet(m.id, "fail", `<span class="m">${esc(t("src_fail"))}</span>`, "", [m.err || "", srcTime(m)].filter(Boolean).join("\n"));
+      return;
+    }
+    prSet(m.id, "", answerOf(m.id, m.d) + riskBadge(m.d.risk), "", [detail(m, m.d), srcTime(m)].filter(Boolean).join("\n"));
     // the row's link follows the address being checked: a second check in the same page must not keep the old href
     const a = PR[m.id] && PR[m.id].querySelector(".pn"), link = a && a.querySelector("a");
     if (link && m.site) link.href = m.site;
@@ -297,7 +299,7 @@ import { verdictOf, verdictText } from "./verdict.mjs";
   }
 
   /* ---------- the check ---------- */
-  let RUN = null, total = 0, got = 0, CUR = null, RES = [], BLR = [], PEND = [], FAILS = [], SKIP = {}, SNAP = null, lastIp = null;
+  let RUN = null, total = 0, got = 0, CUR = null, RES = [], BLR = [], PEND = [], FAILS = [], SKIP = {}, SNAP = null, lastIp = null, RADAR = null;
   const gauge = $("#gauge");
   // a rate-limited check says when it can try again, counted down where the other notes sit
   let errTimer = null;
@@ -329,7 +331,8 @@ import { verdictOf, verdictText } from "./verdict.mjs";
     $("#parts").innerHTML = "&nbsp;";
     $$("#facts b").forEach((b, i) => { b.className = i ? "" : "ipv"; b.innerHTML = SKL; });
     $$(".fc, .uc").forEach(c => { c.className = c.classList.contains("uc") ? "uc" : "fc"; c.style.removeProperty("--pc"); setWhy(c, ""); c.querySelector(".fc-v, .uc-v").innerHTML = '<span class="skl"></span>'; const p = c.querySelector(".fr-p"); if (p) p.textContent = ""; const st = c.querySelector(".st"); if (st) st.textContent = ""; const w = c.querySelector(".fc-s"); if (w) { w.textContent = ""; w.className = "fc-s"; } });
-    for (const id in PR) { const r = PR[id]; r.hidden = false; r.className = "pr wait"; setWhy(r, ""); r.querySelector(".pa").textContent = "…"; r.querySelector(".pk").innerHTML = ""; r.querySelector(".pms").textContent = ""; }
+    for (const id in PR) { const r = PR[id]; r.hidden = false; r.className = "pr wait"; setWhy(r, ""); r.querySelector(".pa").textContent = "…"; r.querySelector(".pk").innerHTML = ""; }
+    radarReset(!SHARED);
     $("#prog").classList.remove("end"); $("#rerun").disabled = true; $("#shareBtn").hidden = true; SNAP = null; $("#ulLink").hidden = true;
     // a line from the first frame, before the connection is known (15 KB of answers can arrive before one progress tick)
     progState(t("checking"));
@@ -370,8 +373,8 @@ import { verdictOf, verdictText } from "./verdict.mjs";
       r.hidden = false; r.className = "pr wait"; setWhy(r, "");
       const pa = r.querySelector(".pa"); if (pa) pa.textContent = "–";
       const pk = r.querySelector(".pk"); if (pk) pk.innerHTML = "";
-      const pms = r.querySelector(".pms"); if (pms) pms.textContent = "";
     }
+    radarReset();
     for (const id of ["#conf", "#hist", "#nextG"]) { const e = $(id); e.hidden = false; e.innerHTML = "&nbsp;"; }
     for (const id of ["#shareBtn", "#fresh", "#appealBtn", "#ulLink", "#ckLink", "#whoLink", "#egLink", "#v6Link", "#sgt", "#cnt", "#cft"]) {
       const e = $(id); if (e) e.hidden = true;
@@ -506,11 +509,46 @@ import { verdictOf, verdictText } from "./verdict.mjs";
   // visitor's quota), and asks again from here any source the server got no answer from, when it answers CORS
   const SRCDEF = Object.fromEntries(SOURCES.map(s => [s.id, s]));
   function inBrowser(id, ip) {
-    const s = SRCDEF[id], t0 = Date.now(), base = { t: "src", id, name: s.name, site: s.site(ip) };
+    const s = SRCDEF[id], t0 = Date.now(), base = { t: "src", id, name: s.name, site: s.site(ip), browser: true };
     return s.run(ip, { env: {} }).then(d => {
       for (const k in d) if (d[k] === undefined || d[k] === null || d[k] === "") delete d[k];
       return { ...base, ok: true, ms: Date.now() - t0, d };
     }, e => ({ ...base, ok: false, ms: Date.now() - t0, err: String(e && e.message || e).slice(0, 80) }));
+  }
+  // Cloudflare Radar's AS-level human/bot HTTP request share: a display-only strip in the hero's findings column,
+  // never scored. It reserves its slot from the check start when RADAR_TOKEN is configured, and says when there is
+  // no answer instead of disappearing after the layout has painted.
+  function radarSkeleton() {
+    $("#radarV").innerHTML = '<span class="rb-p"><i class="skl"></i></span><span class="rb-p"><i class="skl"></i></span>';
+    $("#radarBar").style.width = "0";
+    $("#radarM").innerHTML = "&nbsp;";
+  }
+  function radarReset(show = false) {
+    RADAR = null;
+    const box = $("#radarBox"); if (!box) return;
+    box.hidden = !show;
+    radarSkeleton();
+    setWhy(box, "");
+  }
+  function radarPaint(m) {
+    const box = $("#radarBox"); if (!box) return;
+    if (!m || !m.ok || !m.d || typeof m.d.human !== "number") {
+      RADAR = null; box.hidden = false;
+      $("#radarV").innerHTML = `<span class="rb-none">${esc(t("radar_none"))}</span>`;
+      $("#radarBar").style.width = "0";
+      $("#radarM").innerHTML = "&nbsp;";
+      setWhy(box, t("radar_tip"));
+      return;
+    }
+    const d = m.d, asn = Number.isFinite(+d.asn) && +d.asn > 0 ? +d.asn : null;
+    RADAR = { asn, human: d.human, bot: d.bot };
+    box.hidden = false;
+    $("#radarV").innerHTML = `<span class="rb-p rb-hp"><b>${d.human}%</b> ${esc(t("radar_human"))}</span><span class="rb-p rb-bp"><b>${d.bot}%</b> ${esc(t("radar_bot"))}</span>`;
+    $("#radarBar").style.width = Math.max(0, Math.min(100, d.human)) + "%";
+    const meta = [asn ? "AS" + asn : "", t("radar_days"), t("radar_only")].filter(Boolean).join(" · ");
+    const href = asn ? "https://radar.cloudflare.com/as" + asn : "https://radar.cloudflare.com/";
+    $("#radarM").innerHTML = `${esc(meta)} · <a href="${href}" target="_blank" rel="noopener noreferrer">Cloudflare Radar</a>`;
+    setWhy(box, t("radar_tip"));
   }
   function accept(m) {
     if (m.ok && !m.d.cc && m.d.cname) { m.d.cc = ccOfName(m.d.cname); delete m.d.cname; }
@@ -534,6 +572,7 @@ import { verdictOf, verdictText } from "./verdict.mjs";
       total = m.n + m.bl.length + mine.length;
       for (const id of mine) { PEND.push(inBrowser(id, m.ip).then(r => { if (CUR === cur) accept(r); })); }
       if (m.self) noteMine(m.ip);
+      radarReset(!!m.radar);
       progress();
     } else if (m.t === "src") {
       if (!m.ok && SRCDEF[m.id] && SRCDEF[m.id].browser) {
@@ -544,6 +583,8 @@ import { verdictOf, verdictText } from "./verdict.mjs";
       accept(m);
     } else if (m.t === "bl") {
       blRow(m); got++; progress();
+    } else if (m.t === "radar") {
+      radarPaint(m);
     } else if (m.t === "done") {
       // scored here, once the browser's own lookups are in too (same rules as the API: src/score.mjs)
       // no source answering at all is a failed check, not a clean address
@@ -564,7 +605,7 @@ import { verdictOf, verdictText } from "./verdict.mjs";
     const why = m.listed === true && m.codes && m.codes.length
       ? t("bl_codes", { list: [...new Set(m.codes.map(c => { const k = codeMap[+String(c).split(".").pop()]; return k ? t("blc_" + k) : c; }))].join(", ") })
       : "";
-    prSet(m.id, m.listed === true ? "hit-row" : m.listed === null ? "fail" : "", m.listed === true ? hit : `<span class="m">${esc(t(m.listed === false ? "bl_clean" : "src_fail"))}</span>`, "", "", why);
+    prSet(m.id, m.listed === true ? "hit-row" : m.listed === null ? "fail" : "", m.listed === true ? hit : `<span class="m">${esc(t(m.listed === false ? "bl_clean" : "src_fail"))}</span>`, "", why);
     livePaint();
   }
 
@@ -775,7 +816,7 @@ import { verdictOf, verdictText } from "./verdict.mjs";
 
     const ex = exitFor(CUR.ip); if (ex && !ex.cc && s.cc) { ex.cc = s.cc; if (exFinished) renderExits(); }
     const sg = s.seg;
-    SNAP = { at: r.at, v: CUR.v, ip: CUR.ip, res: RES.slice(), fails: FAILS.slice(), skip: { ...SKIP }, bl: BLR.map(b => ({ id: b.id, listed: b.listed })), seg: sg ? { kind: sg.kind, named: sg.named, of: sg.of } : null, r };
+    SNAP = { at: r.at, v: CUR.v, ip: CUR.ip, res: RES.slice(), fails: FAILS.slice(), skip: { ...SKIP }, bl: BLR.map(b => ({ id: b.id, listed: b.listed })), seg: sg ? { kind: sg.kind, named: sg.named, of: sg.of } : null, radar: RADAR ? { ...RADAR } : null, r };
     abBtn.hidden = !appealOf();
     showLinks(); segShow(); cnShow(); cfShow();
     $("#prog").classList.add("end"); $("#rerun").disabled = false; $("#shareBtn").hidden = false;
@@ -892,6 +933,7 @@ import { verdictOf, verdictText } from "./verdict.mjs";
     const mine = SNAP && hasExit(SNAP.ip);
     $("#whoLink").hidden = !(who && mine && /^[AB]$/.test(SNAP.r.grade));
     $("#ulLink").hidden = !(unlock && mine);
+    const ck = $("#ckLink"); if (ck) ck.hidden = !(CHECK && !EMBED);
     const checked = SNAP && SNAP.v === 6, none = exFinished && ![...EX.values()].some(x => x.ips.some(ip => family(ip) === 6));
     const l = $("#v6Link"); l.hidden = !(v6 && (checked || none));
     if (!l.hidden) $("#v6T").textContent = t(checked ? "v6_more" : "v6_none");
@@ -1005,6 +1047,12 @@ import { verdictOf, verdictText } from "./verdict.mjs";
       else if (SKIP[id]) prSet(id, "na", `<span class="m">${esc(t("skip_" + SKIP[id]))}</span>`, "", "");
       else PR[id].hidden = true;
     }
+    // Cloudflare Radar's share rides in the shared payload as percentages only (no ASN); older links kept it in a
+    // source answer before it moved into the hero
+    const oldRadar = P.s && P.s.radar && typeof P.s.radar.human === "number" ? P.s.radar : null;
+    const radar = P.r && typeof P.r.h === "number" ? { human: P.r.h, bot: P.r.b } : oldRadar ? { human: oldRadar.human, bot: oldRadar.bot } : null;
+    $("#radarBox").hidden = !radar;
+    if (radar) radarPaint({ ok: true, d: radar });
     total = got = RES.length + BLR.length; progress();
     finish({ ...assess(res, bl, seg), at: P.t * 60000, cached: false });
     if (CF_OF[P.c]) { SNAP.cf = CF_OF[P.c]; cfShow(); }

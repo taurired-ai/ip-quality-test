@@ -131,7 +131,7 @@ export default {
   pp_abuser: "악용",
   pp_risk: "사기 위험 점수",
   pp_dnsbl: "블랙리스트",
-  ex_wait: "출구 IP 찾는 중 {n}/{of}", ex_more: "사이트마다 보이는 IP", ul_more: "이 IP로 쓸 수 있는 스트리밍과 AI", asn_go: "ASN 조회에서 이 네트워크 보기", ck_more: "전체 점검하기", who_more: "IP는 깨끗한데 여전히 걸린다면? 브라우저 지문이나 시간대 때문일 수 있어요", v6_more: "이 IPv6 주소에 연결되는지 테스트", v6_none: "IPv6 출구가 없어요. IPv6 테스트하기", src_down: "{list}에서 응답이 없어요.",
+  ex_wait: "출구 IP 찾는 중 {n}/{of}", ex_more: "사이트마다 보이는 IP", ul_more: "이 IP로 쓸 수 있는 스트리밍과 AI", asn_go: "ASN 조회에서 이 네트워크 보기", ck_more: "전체 점검하기", who_more: "브라우저 지문 / 시간대 때문에 탐지될 수 있어요", v6_more: "이 IPv6 주소에 연결되는지 테스트", v6_none: "IPv6 출구가 없어요. IPv6 테스트하기", src_down: "{list}에서 응답이 없어요.",
   col_result: "결과", f_clean: "프록시·VPN 표시 없음",
   p_why: "{why}: −{n}점",
   col_item: "항목", col_by: "출처", q_loc: "위치", q_type: "네트워크 유형", q_anon: "프록시 / VPN", q_tor: "Tor 출구", q_risk: "사기 위험 점수", q_abuse: "악용 신고", q_reg: "등록 정보", q_ports: "열린 포트", q_dnsbl: "메일 블랙리스트", q_nodata: "데이터 없음", q_clean: "{n}곳 모두 표시 없음", q_tor_yes: "Tor 출구", q_tor_no: "출구 아님({n}곳)", q_abuse_yes: "신고 있음", q_abuse_no: "신고 없음", q_by_asn: "(네트워크 기준)", q_bl_clean: "{n}곳 모두 없음",
@@ -407,6 +407,7 @@ export default {
   x_otx: "OTX 정보:",
   x_otx_white: "OTX 화이트리스트",
   radar_human: "사람", radar_bot: "자동화",
-  x_radar_asn: "소속 네트워크:",
-  x_radar_note: "Cloudflare Radar(CC BY-NC 4.0): 이 네트워크의 최근 7일 HTTP 요청 중 Cloudflare가 사람/자동화로 분류한 비율입니다. 네트워크 전체 기준이며 이 IP 자체를 뜻하지는 않습니다.",
+  radar_title: "소속 네트워크 · 사람/봇 트래픽", radar_days: "최근 7일", radar_only: "네트워크 전체 기준", radar_none: "네트워크 데이터 없음",
+  radar_tip: "Cloudflare Radar가 이 주소가 속한 네트워크(AS)의 최근 7일 HTTP 요청을 분류한 결과입니다. Cloudflare가 사람 또는 자동화로 판단한 비율이며, 이 IP 자체가 아니라 네트워크 전체를 뜻하고 점수에는 반영되지 않습니다. 데이터: Cloudflare Radar(CC BY-NC 4.0).",
+  src_ms_srv: "출처 조회 시간 {ms} ms(이 사이트 서버에서 조회)", src_ms_browser: "출처 조회 시간 {ms} ms(사용자 브라우저에서 조회)",
 };

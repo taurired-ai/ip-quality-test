@@ -27,7 +27,7 @@
 - **公开黑名单和路由**：IPsum 的综合收录数、Spamhaus DROP（整段）和 ASN-DROP（整个网络）、覆盖它的前缀有没有在 BGP 中宣告、RPKI 记录是否有效、从什么时候开始公告、有多少 RIS 节点看得到它、是否有多家网络同时公告（MOAS）。
 - **云厂商和 CDN**：AWS、Google Cloud、Cloudflare、Fastly 公布的自有网段。页面会写明是哪家（服务商给出区域时一并显示），并标出 CDN 边缘——边缘是共用的基础设施，不按“租来的服务器”扣机房分。从未分配的地址（Team Cymru fullbogons）也会提示。
 - **邻域和威胁情报**：同一个 /24 的 256 个地址里有多少被公开名单点名，以及 AlienVault OTX 有哪些情报提到它（pulse 是别人的报告，不是判决，只展示、不扣分）。
-- **所在网络的整体人机流量**：Cloudflare Radar 近 7 天对该网络（AS）HTTP 请求判为人类和自动化的比例。它说的是整个网络，不是这个地址；只展示、不扣分，设置 `RADAR_TOKEN` 后出现。
+- **所在网络的整体人机流量**：Cloudflare Radar 近 7 天对该网络（AS）HTTP 请求判为人类和自动化的比例，作为只展示的参考条放在主卡片检测结论旁。它说的是整个网络，不是这个地址；不扣分，设置 `RADAR_TOKEN` 后出现。
 - **欺诈和滥用分数**：有这项数据的来源加权平均。
 - **反向解析**：PTR 名称、正向能否解析回这个地址（邮件服务器会查）、名称看起来像家宽动态池还是服务器。
 - **邮件黑名单**（SpamCop、DroneBL、Barracuda、PSBL、Mailspike、UCEPROTECT、GBUdb、blocklist.de、Anonmails）。
@@ -66,11 +66,10 @@
 | ipdata | `IPDATA_KEY` | 威胁标记和分数 |
 | proxycheck.io | `PROXYCHECK_KEY` | 代理、VPN、Tor、网络类型、0–100 风险值、运营方 |
 | IP2Location | `IP2LOCATION_KEY` | 代理 |
-| Cloudflare Radar | `RADAR_TOKEN` | 所在网络（AS）近 7 天 HTTP 请求中人类/自动化的比例；只展示、不扣分（数据：Cloudflare Radar，CC BY-NC 4.0） |
 
 没有配置密钥的来源不显示。需要密钥的几家都有免费套餐；proxycheck.io 和 IP2Location 不带密钥也能查，但会拒绝 Cloudflare 的共享地址。会限流这些地址的来源改由访问者的浏览器查询；服务器没查到的来源，如果允许跨域，也会由浏览器再查一次。DNS 黑名单里没有 Spamhaus 和 SORBS：它们拒绝经由公共 DNS 解析器的查询。Spamhaus 的 DROP 和 ASN-DROP 数据仍然会用：名单服务每天下载一次，在本地按地址或网络查询，并按它们的条款署名。
 
-1ms.dog 站点启用了 Cloudflare Radar（只展示、不扣分）；其他带密钥的来源没有启用，所以那里的评分使用上面不需要密钥的来源（隐藏的来源会在页面上写明），等级的封顶规则见下文。查询 Radar 时只发送 ASN，不发送地址；结果按 ASN 缓存 12 小时。
+1ms.dog 站点还启用了 **Cloudflare Radar**（`RADAR_TOKEN`，权限为 `Account → Radar → Read` 的 Cloudflare API token），它不算来源表的一行：主卡片会显示该地址所在网络（AS）近 7 天 HTTP 请求中 Cloudflare 判为人类和自动化的比例，只展示、不扣分。只向 Cloudflare 发送 ASN，结果按 ASN 缓存 12 小时。站点的其他带密钥来源没有启用，所以评分使用上面不需要密钥的来源（隐藏的来源会在页面上写明），等级的封顶规则见下文。
 
 ## 评分规则
 
@@ -97,7 +96,7 @@ GET /openapi.json               OpenAPI 3.1 文档
 
 查自己的地址（不带 `ip`）是免费的：不要密钥，也不要令牌，页面平时就是这么用的。查别人的地址属于花钱的那一类，部署可以加一道门：设置了 `MS_AUTH_SECRET` 时要求 shell 签发的页面令牌（`Authorization: Bearer v1.…`，scope 为 `ipqs`），配置了 Turnstile 时要求请求头 `X-Turnstile-Token` 里带有效的 Turnstile 令牌。页面会自己取这两个令牌，脚本得自己带。两项检查都在读缓存和查任何来源**之前**完成，被拒的请求不会花掉上游调用。401 的 `error` 是 `no_token` 或 `bad_token`，403 是 `turnstile`，都附一句人能读懂的 `message`；自部署默认两者都不配置，保持开放。
 
-流式返回 NDJSON：先是一行 `start`（列出所有行），每个来源返回时一行 `src`，每个黑名单一行 `bl`，最后一行 `done`，包含 `score`、`grade`、`parts`、`notes`、`uses` 和 `summary`。`?format=json` 会等所有来源返回，给出 `{ip, version, self, at, cached, rate_limit, score, grade, parts, notes, uses, confidence, summary, sources, dnsbl, elsewhere}`（开放 CORS）；`notes` 和扣分项带的是文案 key 和参数，不是整句。每个地址的结果缓存 6 小时。每个访问者每分钟最多 20 次新查询：每个回答都带 `X-RateLimit-Limit` 和 `X-RateLimit-Window`，JSON 里的 `rate_limit` 重复这条规则，429 带 `Retry-After` 和 `{error: "rate"}`（命中缓存不计次）。
+流式返回 NDJSON：先是一行 `start`（列出所有行），每个来源返回时一行 `src`，每个黑名单一行 `bl`，配置了 `RADAR_TOKEN` 时会有一行 `radar`（Cloudflare Radar 的网络人机流量比例），最后一行 `done`，包含 `score`、`grade`、`parts`、`notes`、`uses`、`summary` 和 `radar`。`?format=json` 会等所有来源返回，给出 `{ip, version, self, at, cached, seg, radar, rate_limit, score, grade, parts, notes, uses, confidence, summary, sources, dnsbl, elsewhere}`（开放 CORS）；`notes` 和扣分项带的是文案 key 和参数，不是整句。每个来源的回答保留查询耗时 `ms`，在 JSON 和页面来源行的悬停提示里（服务器查询是本站取数耗时，浏览器来源是访客浏览器取数耗时），不作为表格列展示。每个地址的结果缓存 6 小时。每个访问者每分钟最多 20 次新查询：每个回答都带 `X-RateLimit-Limit` 和 `X-RateLimit-Window`，JSON 里的 `rate_limit` 重复这条规则，429 带 `Retry-After` 和 `{error: "rate"}`（命中缓存不计次）。
 
 ```bash
 # 在自己部署的实例上（先绑定域名，见「自己部署」）：
@@ -117,7 +116,7 @@ npx wrangler login
 npx wrangler deploy
 ```
 
-只有一个 Worker：页面是静态资源（免费、不计请求数），`src/worker.js` 负责 `/api/check`。`wrangler.toml` 关闭了 `*.workers.dev` 和预览地址；在 **Workers & Pages → ipqs → Settings → Domains & Routes** 绑定自己的域名，或者临时设置 `workers_dev = true` 试用。用 `npx wrangler secret put IPQS_KEY` 等命令添加密钥。`RADAR_TOKEN` 是权限为 `Account → Radar → Read` 的 Cloudflare API token：设置后页面会显示 Cloudflare Radar 对该地址所在网络（AS）近 7 天 HTTP 请求判为人类/自动化的比例；只向 Cloudflare 发送 ASN，结果按 ASN 缓存 12 小时，且只展示、不扣分。不设置则不显示这一行。Cloudflare 人机验证实测（访客点按钮才运行的 Turnstile 小组件）要设置 `TURNSTILE_SITEKEY` 和 `TURNSTILE_SECRET` 后才会出现：在控制台的 **Turnstile** 里建一个托管模式的小组件。「你的连接」两格（DNS 解析器、TCP 握手）由浏览器直接读 1ms.dog 自己的服务器：本站解析服务器的权威 DNS（github.com/yt1988/dns-test 的 `server/dns`）和 who 在本站东京检测服务器上的探针。这两个地址是部署注入的：1ms.dog 上由 shell 的 Worker 把 `MS_ANCHORS`（`cn=https://…;intl=https://…`）和可选的 `MS_EGRESS` 写进页面；自部署副本没有这样的 shell 时这两格不显示。没有这些服务的自部署副本也不显示。「C 段画像」卡片读的是 `server/`（Go 写的服务，部署在 1ms.dog 的 VPS 上，见 `server/README.md`），地址写在 `scripts/build.mjs` 的 `SEG` 里；为空时卡片不显示。同一个服务还提供单地址名单查询和评分的 /24 扣分：用 `npx wrangler secret put SEG_URL` 把它的地址设为密钥，为空则两者都不出现。每次 `/api/check` 会向 Analytics Engine 的 `ipqs_checks` 数据集写一个数据点：国家、ASN、User-Agent 类别、Referer 域名、是否命中缓存、状态码、是不是第三方查询，**不记 IP**；不需要就删掉 `[[analytics_engine_datasets]]` 那一段。用 `npx wrangler secret put MS_AUTH_SECRET` 填上 shell 的签名密钥后，查别人的地址还要带页面令牌（scope `ipqs`）；不设置就和普通自部署一样不需要。
+只有一个 Worker：页面是静态资源（免费、不计请求数），`src/worker.js` 负责 `/api/check`。`wrangler.toml` 关闭了 `*.workers.dev` 和预览地址；在 **Workers & Pages → ipqs → Settings → Domains & Routes** 绑定自己的域名，或者临时设置 `workers_dev = true` 试用。用 `npx wrangler secret put IPQS_KEY` 等命令添加密钥。`RADAR_TOKEN` 是权限为 `Account → Radar → Read` 的 Cloudflare API token：设置后主卡片会显示 Cloudflare Radar 对该地址所在网络（AS）近 7 天 HTTP 请求判为人类/自动化的比例；只向 Cloudflare 发送 ASN，结果按 ASN 缓存 12 小时，且只展示、不扣分。不设置则不显示这一条。Cloudflare 人机验证实测（访客点按钮才运行的 Turnstile 小组件）要设置 `TURNSTILE_SITEKEY` 和 `TURNSTILE_SECRET` 后才会出现：在控制台的 **Turnstile** 里建一个托管模式的小组件。「你的连接」两格（DNS 解析器、TCP 握手）由浏览器直接读 1ms.dog 自己的服务器：本站解析服务器的权威 DNS（github.com/yt1988/dns-test 的 `server/dns`）和 who 在本站东京检测服务器上的探针。这两个地址是部署注入的：1ms.dog 上由 shell 的 Worker 把 `MS_ANCHORS`（`cn=https://…;intl=https://…`）和可选的 `MS_EGRESS` 写进页面；自部署副本没有这样的 shell 时这两格不显示。没有这些服务的自部署副本也不显示。「C 段画像」卡片读的是 `server/`（Go 写的服务，部署在 1ms.dog 的 VPS 上，见 `server/README.md`），地址写在 `scripts/build.mjs` 的 `SEG` 里；为空时卡片不显示。同一个服务还提供单地址名单查询和评分的 /24 扣分：用 `npx wrangler secret put SEG_URL` 把它的地址设为密钥，为空则两者都不出现。每次 `/api/check` 会向 Analytics Engine 的 `ipqs_checks` 数据集写一个数据点：国家、ASN、User-Agent 类别、Referer 域名、是否命中缓存、状态码、是不是第三方查询，**不记 IP**；不需要就删掉 `[[analytics_engine_datasets]]` 那一段。用 `npx wrangler secret put MS_AUTH_SECRET` 填上 shell 的签名密钥后，查别人的地址还要带页面令牌（scope `ipqs`）；不设置就和普通自部署一样不需要。
 
 要让 canonical 标签和站点地图用你自己的域名，用 `SITE_URL` 重新构建：
 

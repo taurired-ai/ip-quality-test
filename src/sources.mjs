@@ -106,6 +106,14 @@ export function radarShare(j) {
   return { human, bot: 100 - human };
 }
 
+// The first ASN any answered source gave, for the top-level Cloudflare Radar query (src/worker.js).
+export function firstAsn(sources) {
+  for (const r of sources) {
+    if (r && r.ok && r.d && r.d.asn != null && Number.isFinite(+r.d.asn) && +r.d.asn > 0) return +r.d.asn;
+  }
+  return null;
+}
+
 export const SOURCES = [
   {
     // Only for the visitor's own address: what Cloudflare's edge sees for this very request
@@ -424,21 +432,6 @@ export const SOURCES = [
   },
 
   /* ---- sources that need a free API key (set as Worker secrets; skipped without them) ---- */
-  {
-    // Cloudflare Radar's bot classification for the address's network (AS), over the last 7 days: the share of HTTP
-    // requests Cloudflare judged likely human vs likely automated. AS-level, not about this address; displayed, never scored.
-    id: "radar", name: "Cloudflare Radar", key: ["RADAR_TOKEN"],
-    site: ip => "https://radar.cloudflare.com/ip/" + encodeURIComponent(ip),
-    async run(ip, { env, asnP, radarBot }) {
-      if (!asnP || !radarBot) throw new Error("server only");
-      const asn = await asnP;
-      if (!asn) throw new Error("no asn");
-      const d = await radarBot(env, asn);
-      if (!d) throw new Error("no data");
-      return { human: d.human, bot: d.bot,
-        extra: [["x_radar_asn", "AS" + asn], ["x_radar_note", ""]] };
-    },
-  },
   {
     id: "ipqs", name: "IPQualityScore", key: ["IPQS_KEY"],
     site: ip => "https://www.ipqualityscore.com/free-ip-lookup-proxy-vpn-test/lookup/" + ip,

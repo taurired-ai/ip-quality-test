@@ -535,13 +535,28 @@ human/bot ratio, not an AS profile, bot makeup, speed data or per-IP probability
 share of Cloudflare-observed HTTP requests from the address's network that Cloudflare classified as likely human
 (score ≥30) vs likely automated (score <30); there is no IP filter and no per-address figure.
 
-The optional `radar` source (`RADAR_TOKEN`, Cloudflare API token with `Account → Radar → Read`) runs after any other
-source reports an ASN (the Worker waits up to 3.5 s for the first one, never an extra address lookup). Only the ASN
-leaves the Worker, not the checked or visitor address. Answers are cached per ASN for 12 hours (missing/error
-answers for 10 minutes), so the call count stays far below Cloudflare's 1,200-requests-per-5-minutes API limit.
-The page shows the two percentages on the source row with a tooltip naming the AS and saying it describes the whole
-network, not the IP; `src/score.mjs` does not read the answer, so score, deductions, grade, ceilings, uses and risk
-source count are unchanged (it still counts as an answered source in the confidence line, like RDAP or PTR). Shared
-links keep only the two percentages (never the ASN); older cached answers get the new source added on the next hit.
-The Radar API data is CC BY-NC 4.0; the source row links to the address's Radar page and the README credits it.
+The optional `RADAR_TOKEN` (Cloudflare API token with `Account → Radar → Read`) makes it a top-level supplement, not
+a source row: the Worker waits up to 3.5 s for any source to report an ASN, asks Radar once per ASN (cached 12 hours,
+missing/error answers 10 minutes) and emits a `radar` stream line plus `radar` in `done` and `?format=json`. Only the
+ASN leaves the Worker, never the checked or visitor address. The call count stays far below Cloudflare's 1,200
+requests per 5 minutes API limit. The address cache keeps a successful result and old cached answers are asked by ASN
+on the next hit; an absent token sends `radar: false` in `start` and no line. `src/score.mjs` never reads it, so the
+score, deductions, grade, ceilings, uses and confidence counts do not change.
+
+The page integrates it into the main card as the owner chose after a screenshot review (2026-12-20): a soft strip in
+the right findings column between the reputation cells and the uses strip. It shows "network · human/bot traffic",
+the two percentages, a two-tone bar (the page accent for human, a neutral track for automated — never risk colours),
+and a caption with `AS<ASN> · last 7 days · network-wide only · Cloudflare Radar` linking to Radar's AS page; the
+tooltip says it describes the whole network, not this IP, and is never scored. A skeleton holds the slot from the
+check start when the token is configured so the block does not shift the page; no answer shows "no network data".
+Shared links carry the two percentages as `r: { h, b }` and never the ASN; old shared links that have the old source
+answer still replay. The Radar API data is CC BY-NC 4.0 and the strip links to Radar as credit.
+
+The same screenshot review settled two adjacent items. Follow-up tool links were too many under the verdict and looked
+like body text: now the verdict only shows one accent chip (the fingerprint/time-zone check) for the visitor's own
+clean A/B result; the full-checkup link sits in the connection section header, the streaming/AI unlock link in the
+uses header, links use the accent colour and underline/chip styling, and `who_more` is shorter in all ten languages.
+Source query times (`ms`) are no longer a table column: they are single-sample fetch wall times measured on the Worker
+or, for browser-asked sources, in the visitor's browser, so they say little about an IP and are not comparable; the
+API still returns `sources[].ms` and the page shows the labelled time in each source row's tooltip.
 

@@ -131,7 +131,7 @@ export default {
   pp_abuser: "abuso",
   pp_risk: "fraude",
   pp_dnsbl: "listas negras",
-  ex_wait: "Procurando seus IPs de saída {n}/{of}", ex_more: "Qual IP cada site vê", ul_more: "Quais streamings e IAs funcionam com este IP", asn_go: "Ver esta rede na consulta de ASN", ck_more: "Fazer um check-up completo", who_more: "IP limpo, mas ainda detectado? A impressão digital do navegador ou o fuso horário podem te entregar", v6_more: "Testar se este endereço IPv6 está acessível", v6_none: "Nenhuma saída IPv6 encontrada: teste seu IPv6", src_down: "{list} não respondeu.",
+  ex_wait: "Procurando seus IPs de saída {n}/{of}", ex_more: "Qual IP cada site vê", ul_more: "Quais streamings e IAs funcionam com este IP", asn_go: "Ver esta rede na consulta de ASN", ck_more: "Fazer um check-up completo", who_more: "Impressão digital / fuso horário podem entregar você", v6_more: "Testar se este endereço IPv6 está acessível", v6_none: "Nenhuma saída IPv6 encontrada: teste seu IPv6", src_down: "{list} não respondeu.",
   col_result: "Resultado", f_clean: "Não marcado como proxy nem VPN",
   p_why: "{why}: −{n} pontos",
   col_item: "Verificação", col_by: "Fontes", q_loc: "Local", q_type: "Tipo de rede", q_anon: "Proxy / VPN", q_tor: "Saída do Tor", q_risk: "Pontuação de fraude", q_abuse: "Denúncias de abuso", q_reg: "Registro", q_ports: "Portas abertas", q_dnsbl: "Listas negras de e-mail", q_nodata: "Sem dados", q_clean: "Nenhuma das {n} fontes marca", q_tor_yes: "Saída do Tor", q_tor_no: "Não é saída ({n} fontes)", q_abuse_yes: "Com denúncias", q_abuse_no: "Sem denúncias", q_by_asn: "(pela rede)", q_bl_clean: "Fora de todas as {n}",
@@ -407,6 +407,7 @@ export default {
   x_otx: "Pulses OTX:",
   x_otx_white: "OTX lista branca",
   radar_human: "Humano", radar_bot: "Automatizado",
-  x_radar_asn: "Rede:",
-  x_radar_note: "Cloudflare Radar (CC BY-NC 4.0): proporção dos pedidos HTTP desta rede em 7 dias que a Cloudflare classifica como humanos ou automatizados. Descreve a rede inteira, não este IP.",
+  radar_title: "Rede · tráfego humano/bot", radar_days: "Últimos 7 dias", radar_only: "Só a rede inteira", radar_none: "Sem dados de rede",
+  radar_tip: "Classificação do Cloudflare Radar para os pedidos HTTP desta rede (AS) nos últimos 7 dias: proporção considerada provavelmente humana ou automatizada pela Cloudflare. Descreve a rede inteira, não este IP, e nunca entra na pontuação. Dados: Cloudflare Radar (CC BY-NC 4.0).",
+  src_ms_srv: "A consulta à fonte levou {ms} ms (feita pelo servidor do site)", src_ms_browser: "A consulta à fonte levou {ms} ms (feita no seu navegador)",
 };

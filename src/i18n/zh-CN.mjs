@@ -131,7 +131,7 @@ export default {
   pp_abuser: "滥用",
   pp_risk: "欺诈分数",
   pp_dnsbl: "黑名单",
-  ex_wait: "正在找你的出口 IP {n}/{of}", ex_more: "不同网站看到的 IP", ul_more: "这个 IP 能解锁哪些流媒体和 AI", asn_go: "在 ASN 查询里看这个网络", ck_more: "做一次完整体检", who_more: "IP 干净却还是被识别？可能是浏览器指纹或时区露了馅", v6_more: "测测这个 IPv6 地址能不能连通", v6_none: "没发现 IPv6 出口，测测你的 IPv6", src_down: "{list} 没有响应。",
+  ex_wait: "正在找你的出口 IP {n}/{of}", ex_more: "不同网站看到的 IP", ul_more: "这个 IP 能解锁哪些流媒体和 AI", asn_go: "在 ASN 查询里看这个网络", ck_more: "做一次完整体检", who_more: "浏览器指纹 / 时区可能导致被识别", v6_more: "测测这个 IPv6 地址能不能连通", v6_none: "没发现 IPv6 出口，测测你的 IPv6", src_down: "{list} 没有响应。",
   col_result: "结果", f_clean: "没有被标记为代理或 VPN",
   p_why: "{why}：扣 {n} 分",
   col_item: "项目", col_by: "来源", q_loc: "位置", q_type: "网络类型", q_anon: "代理 / VPN", q_tor: "Tor 出口", q_risk: "欺诈分数", q_abuse: "滥用记录", q_reg: "注册信息", q_ports: "开放端口", q_dnsbl: "邮件黑名单", q_nodata: "没有数据", q_clean: "{n} 个来源都没有标记", q_tor_yes: "是 Tor 出口", q_tor_no: "不是（{n} 个来源）", q_abuse_yes: "有滥用记录", q_abuse_no: "没有记录", q_by_asn: "（按所属网络）", q_bl_clean: "{n} 个都没有收录",
@@ -407,6 +407,7 @@ export default {
   x_otx: "OTX 情报：",
   x_otx_white: "OTX 白名单",
   radar_human: "人类", radar_bot: "自动化",
-  x_radar_asn: "所在网络：",
-  x_radar_note: "Cloudflare Radar（CC BY-NC 4.0）：该网络近 7 天的 HTTP 请求中，Cloudflare 判为人类和自动化的比例；只说明整个网络，不代表这个 IP。",
+  radar_title: "所在网络 · 人机流量", radar_days: "近 7 天", radar_only: "仅代表网络", radar_none: "暂无网络数据",
+  radar_tip: "Cloudflare Radar 对该地址所在网络（AS）近 7 天 HTTP 请求的分类：Cloudflare 判为可能人类和可能自动化的比例。它只描述整个网络，不代表这个 IP，也不参与评分。数据：Cloudflare Radar（CC BY-NC 4.0）。",
+  src_ms_srv: "来源查询耗时 {ms} ms（本站服务器查询）", src_ms_browser: "来源查询耗时 {ms} ms（你的浏览器查询）",
 };

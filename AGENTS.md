@@ -91,10 +91,10 @@ Worker secrets (set with `npx wrangler secret put <NAME>`): `TURNSTILE_SITEKEY` 
 human-check test; without them it stays hidden, and with them a third-party lookup also needs `X-Turnstile-Token`),
 `MS_AUTH_SECRET` (the shell's token signing secret; without it no page token is checked), and the optional source keys
 listed in `wrangler.toml` (`IPQS_KEY`, `ABUSEIPDB_KEY`, `SCAMALYTICS_USER` + `SCAMALYTICS_KEY`, `IPDATA_KEY`,
-`PROXYCHECK_KEY`, `IPAPI_IS_KEY`, `IP2LOCATION_KEY`, `IPINFO_TOKEN`, `RADAR_TOKEN`); a source without its key is left out.
+`PROXYCHECK_KEY`, `IPAPI_IS_KEY`, `IP2LOCATION_KEY`, `IPINFO_TOKEN`); a source without its key is left out.
 `RADAR_TOKEN` is a Cloudflare API token (`Account → Radar → Read`) that adds Cloudflare Radar's network-level (AS)
-human/bot HTTP request share, shown only and never scored; only the ASN is sent, cached per ASN for 12 hours, and
-answers are hidden when the secret is unset. Bindings in
+human/bot HTTP request share as a display-only strip in the main card (not a source row) and never scored; only the
+ASN is sent, cached per ASN for 12 hours, and the strip is hidden when the secret is unset. Bindings in
 `wrangler.toml`: `ASSETS`, the rate limit `LIMIT` (20 fresh lookups per visitor address a minute), the Analytics Engine
 dataset `AE` (`ipqs_checks`: one point per `/api/check`, never the address; remove the block to turn it off), and
 `MS_ANCHORS` / `MS_EGRESS` (the page's own measurement endpoints, injected by the shell's Worker at deploy time; this

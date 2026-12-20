@@ -94,6 +94,16 @@ test("every host the page asks itself is allowed by connect-src", async () => {
   assert.match(headers, /Content-Security-Policy: [^\n]*script-src 'self'/);
 });
 
+test("the network strip sits in the findings column and the verdict keeps only one follow-up link", async () => {
+  const h = await page("");
+  const at = s => h.indexOf(s);
+  const radar = at('id="radarBox"'), uses = at('id="uses"'), srcs = at('id="srcs"'), cnt = at('id="cnt"');
+  assert.ok(at('class="fgroup"') < radar && radar < at('id="ulLink"') && at('id="ulLink"') < uses && uses < cnt && cnt < srcs,
+    "radar strip is in the hero between findings and uses; unlock is in the uses header; checkup is in the connection card");
+  assert.ok(at('id="whoLink"') < at('id="facts"') && at('id="ckLink"') > cnt, "who link stays under the verdict; checkup moved into the connection header");
+  assert.ok(!/class="pms"/.test(h), "source query times are a tooltip detail, not a table column");
+});
+
 test("the exits handoff link exists and stays hidden until there are two exits", async () => {
   for (const [lang, slug] of LANGS) {
     const h = await page(slug);

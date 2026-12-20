@@ -131,7 +131,7 @@ export default {
   pp_abuser: "迷惑行為",
   pp_risk: "不正利用スコア",
   pp_dnsbl: "ブラックリスト",
-  ex_wait: "出口 IP を確認中 {n}/{of}", ex_more: "サイトごとに見える IP", ul_more: "この IP で使える動画配信と AI", asn_go: "ASN 検索でこのネットワークを見る", ck_more: "総合チェックをする", who_more: "IP はきれいなのに見破られる？ブラウザフィンガープリントやタイムゾーンが原因かもしれません", v6_more: "この IPv6 アドレスにつながるか試す", v6_none: "IPv6 の出口が見つかりません。IPv6 を試す", src_down: "{list} から応答がありません。",
+  ex_wait: "出口 IP を確認中 {n}/{of}", ex_more: "サイトごとに見える IP", ul_more: "この IP で使える動画配信と AI", asn_go: "ASN 検索でこのネットワークを見る", ck_more: "総合チェックをする", who_more: "ブラウザ指紋 / タイムゾーンで検知されるかも", v6_more: "この IPv6 アドレスにつながるか試す", v6_none: "IPv6 の出口が見つかりません。IPv6 を試す", src_down: "{list} から応答がありません。",
   col_result: "結果", f_clean: "プロキシ・VPN の判定なし",
   p_why: "{why}：−{n} 点",
   col_item: "項目", col_by: "ソース", q_loc: "場所", q_type: "回線の種類", q_anon: "プロキシ / VPN", q_tor: "Tor の出口", q_risk: "不正利用スコア", q_abuse: "迷惑行為の報告", q_reg: "登録情報", q_ports: "開いているポート", q_dnsbl: "メール用ブラックリスト", q_nodata: "データなし", q_clean: "{n} 件とも判定なし", q_tor_yes: "Tor の出口", q_tor_no: "出口ではない（{n} 件）", q_abuse_yes: "報告あり", q_abuse_no: "報告なし", q_by_asn: "（ネットワーク単位）", q_bl_clean: "{n} 件とも掲載なし",
@@ -407,6 +407,7 @@ export default {
   x_otx: "OTX 情報：",
   x_otx_white: "OTX ホワイトリスト",
   radar_human: "人間", radar_bot: "自動化",
-  x_radar_asn: "所属ネットワーク：",
-  x_radar_note: "Cloudflare Radar（CC BY-NC 4.0）：このネットワークの直近 7 日の HTTP リクエストのうち、Cloudflare が人間／自動化と判定した割合です。ネットワーク全体の値で、この IP そのものではありません。",
+  radar_title: "所属ネットワーク・人とボットの流量", radar_days: "直近 7 日", radar_only: "ネットワーク全体のみ", radar_none: "ネットワークデータなし",
+  radar_tip: "Cloudflare Radar による、このアドレスの所属ネットワーク（AS）の直近 7 日の HTTP リクエスト分類です。Cloudflare が人間らしい／自動化と判定した割合で、ネットワーク全体を表すもので、この IP そのものではなく、採点にも使われません。データ：Cloudflare Radar（CC BY-NC 4.0）。",
+  src_ms_srv: "ソース照会時間 {ms} ms（本站サーバーで照会）", src_ms_browser: "ソース照会時間 {ms} ms（お使いのブラウザーで照会）",
 };

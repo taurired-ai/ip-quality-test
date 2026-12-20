@@ -131,7 +131,7 @@ export default {
   pp_abuser: "Missbrauch",
   pp_risk: "Fraud-Score",
   pp_dnsbl: "Blocklisten",
-  ex_wait: "Suche deine Ausgangs-IPs {n}/{of}", ex_more: "Welche IP jede Website sieht", ul_more: "Welche Streaming- und KI-Dienste mit dieser IP gehen", asn_go: "Dieses Netz in der ASN-Abfrage ansehen", ck_more: "Kompletten Check machen", who_more: "Saubere IP und trotzdem erkannt? Browser-Fingerabdruck oder Zeitzone können dich verraten", v6_more: "Testen, ob diese IPv6-Adresse erreichbar ist", v6_none: "Kein IPv6-Ausgang gefunden: IPv6 testen", src_down: "{list} hat nicht geantwortet.",
+  ex_wait: "Suche deine Ausgangs-IPs {n}/{of}", ex_more: "Welche IP jede Website sieht", ul_more: "Welche Streaming- und KI-Dienste mit dieser IP gehen", asn_go: "Dieses Netz in der ASN-Abfrage ansehen", ck_more: "Kompletten Check machen", who_more: "Browser-Fingerabdruck / Zeitzone können dich verraten", v6_more: "Testen, ob diese IPv6-Adresse erreichbar ist", v6_none: "Kein IPv6-Ausgang gefunden: IPv6 testen", src_down: "{list} hat nicht geantwortet.",
   col_result: "Ergebnis", f_clean: "Nicht als Proxy oder VPN markiert",
   p_why: "{why}: −{n} Punkte",
   col_item: "Prüfung", col_by: "Quellen", q_loc: "Standort", q_type: "Netztyp", q_anon: "Proxy / VPN", q_tor: "Tor-Ausgang", q_risk: "Fraud-Score", q_abuse: "Missbrauchsmeldungen", q_reg: "Registrierung", q_ports: "Offene Ports", q_dnsbl: "E-Mail-Blocklisten", q_nodata: "Keine Daten", q_clean: "Keine Markierung von {n} Quellen", q_tor_yes: "Tor-Ausgang", q_tor_no: "Kein Ausgang ({n} Quellen)", q_abuse_yes: "Missbrauch gemeldet", q_abuse_no: "Nichts gemeldet", q_by_asn: "(nach Netz)", q_bl_clean: "Auf keiner der {n}",
@@ -407,6 +407,7 @@ export default {
   x_otx: "OTX-Pulses:",
   x_otx_white: "OTX-Whitelist",
   radar_human: "Mensch", radar_bot: "Automatisiert",
-  x_radar_asn: "Netzwerk:",
-  x_radar_note: "Cloudflare Radar (CC BY-NC 4.0): Anteil der HTTP-Anfragen dieses Netzwerks in den letzten 7 Tagen, die Cloudflare als wahrscheinlich menschlich bzw. automatisiert eingestuft hat. Gilt für das ganze Netzwerk, nicht für diese IP.",
+  radar_title: "Netzwerk · Mensch-/Bot-Traffic", radar_days: "Letzte 7 Tage", radar_only: "Nur für das ganze Netz", radar_none: "Keine Netzwerkdaten",
+  radar_tip: "Cloudflare Radars Einordnung der HTTP-Anfragen dieses Netzwerks (AS) der letzten 7 Tage: der Anteil, den Cloudflare als wahrscheinlich menschlich bzw. automatisiert eingestuft hat. Sie beschreibt das ganze Netzwerk, nicht diese IP, und fließt nicht in die Bewertung ein. Daten: Cloudflare Radar (CC BY-NC 4.0).",
+  src_ms_srv: "Quellabfrage dauerte {ms} ms (vom Server dieser Seite abgefragt)", src_ms_browser: "Quellabfrage dauerte {ms} ms (in deinem Browser abgefragt)",
 };

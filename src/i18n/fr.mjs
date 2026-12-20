@@ -131,7 +131,7 @@ export default {
   pp_abuser: "abus",
   pp_risk: "score de fraude",
   pp_dnsbl: "listes noires",
-  ex_wait: "Recherche de vos IP de sortie {n}/{of}", ex_more: "L’IP que voit chaque site", ul_more: "Quels services de streaming et d’IA fonctionnent avec cette IP", asn_go: "Voir ce réseau dans la recherche d’ASN", ck_more: "Faire un bilan complet", who_more: "IP propre mais toujours repéré ? L’empreinte du navigateur ou le fuseau horaire peuvent vous trahir", v6_more: "Vérifier si cette adresse IPv6 est joignable", v6_none: "Aucune sortie IPv6 trouvée : tester votre IPv6", src_down: "{list} n’a pas répondu.",
+  ex_wait: "Recherche de vos IP de sortie {n}/{of}", ex_more: "L’IP que voit chaque site", ul_more: "Quels services de streaming et d’IA fonctionnent avec cette IP", asn_go: "Voir ce réseau dans la recherche d’ASN", ck_more: "Faire un bilan complet", who_more: "Empreinte du navigateur / fuseau horaire peuvent vous trahir", v6_more: "Vérifier si cette adresse IPv6 est joignable", v6_none: "Aucune sortie IPv6 trouvée : tester votre IPv6", src_down: "{list} n’a pas répondu.",
   col_result: "Résultat", f_clean: "Pas signalée comme proxy ni VPN",
   p_why: "{why} : −{n} points",
   col_item: "Vérification", col_by: "Sources", q_loc: "Emplacement", q_type: "Type de réseau", q_anon: "Proxy / VPN", q_tor: "Sortie Tor", q_risk: "Score de fraude", q_abuse: "Signalements d’abus", q_reg: "Enregistrement", q_ports: "Ports ouverts", q_dnsbl: "Listes noires d’e-mail", q_nodata: "Pas de données", q_clean: "Aucun signalement sur {n} sources", q_tor_yes: "Sortie Tor", q_tor_no: "Pas une sortie ({n} sources)", q_abuse_yes: "Abus signalés", q_abuse_no: "Aucun signalement", q_by_asn: "(par réseau)", q_bl_clean: "Absente des {n}",
@@ -407,6 +407,7 @@ export default {
   x_otx: "Pulses OTX :",
   x_otx_white: "OTX liste blanche",
   radar_human: "Humain", radar_bot: "Automatisé",
-  x_radar_asn: "Réseau :",
-  x_radar_note: "Cloudflare Radar (CC BY-NC 4.0) : part des requêtes HTTP de ce réseau sur 7 jours que Cloudflare classe comme humaines ou automatisées. Cela décrit tout le réseau, pas cette IP.",
+  radar_title: "Réseau · trafic humain/bot", radar_days: "7 derniers jours", radar_only: "Réseau entier uniquement", radar_none: "Aucune donnée réseau",
+  radar_tip: "Classification par Cloudflare Radar des requêtes HTTP de ce réseau (AS) sur les 7 derniers jours : part jugée probablement humaine ou automatisée par Cloudflare. Elle décrit tout le réseau, pas cette IP, et n'entre jamais dans le score. Données : Cloudflare Radar (CC BY-NC 4.0).",
+  src_ms_srv: "Requête à la source : {ms} ms (depuis le serveur du site)", src_ms_browser: "Requête à la source : {ms} ms (depuis votre navigateur)",
 };

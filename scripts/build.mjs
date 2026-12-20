@@ -27,7 +27,7 @@ export const FINDS = [...PROFILE, ...USES];
 // the source groups of the second card, in the order the rows are drawn
 const nameOf = id => (SOURCES.find(s => s.id === id) || DNSBL.find(s => s.id === id)).name;
 export const GROUPS = [
-  ["intel", ["lists", "cloudflare", "radar", "ipapi", "ipquery", "ipapiis", "ipinfo", "ipwho", "ipsb", "iplocation", "geojs", "isc", "otx", "proxycheck", "ip2location", "ipqs", "abuseipdb", "scamalytics", "ipdata"]],
+  ["intel", ["lists", "cloudflare", "ipapi", "ipquery", "ipapiis", "ipinfo", "ipwho", "ipsb", "iplocation", "geojs", "isc", "otx", "proxycheck", "ip2location", "ipqs", "abuseipdb", "scamalytics", "ipdata"]],
   ["reg", ["rdap", "ipguide", "routing", "ptr", "shodan", "tor"]],
   ["dnsbl", DNSBL.map(x => x.id)],
 ].map(([g, ids]) => [g, ids.map(id => [id, nameOf(id)])]);
@@ -126,14 +126,18 @@ export async function build({ check = false } = {}) {
     // reputation it carries (proxy, Tor, fraud, abuse). The two former full-width cards are what left a row half empty
     const FWHAT = ["type", "native", "geo", "dnsbl"], FREP = ["anon", "tor", "risk", "abuse"];
     const cell = f => `<li class="fc" data-f="${f}"><span class="fc-l"><i class="st"></i><span class="fc-n">${esc(T("fl_" + f))}</span><span class="fc-s"></span></span><b class="fc-v"><span class="skl"></span></b><span class="fr-p"></span></li>`;
-    const finds = `<div class="fgroup"><div class="fg-h"><span>${esc(T("fg_what"))}</span></div><ul class="fgrid fwhat">${FWHAT.map(cell).join("")}</ul></div>` +
-      `<div class="fgroup"><div class="fg-h"><span>${esc(T("fg_rep"))}</span></div><ul class="fgrid">${FREP.map(cell).join("")}</ul></div>` +
-      `<div class="sec-h"><span>${esc(T("h_uses"))}</span></div><ul class="ugrid" id="uses">` + USES.map(f => `<li class="uc" data-f="${f}"><span class="uc-l">${esc(T("fl_" + f))}</span><b class="uc-v"><span class="skl"></span></b></li>`).join("") + "</ul>";
+    const fgroup = (label, cells) => `<div class="fgroup"><div class="fg-h"><span>${esc(T(label))}</span></div><ul class="fgrid">${cells.map(cell).join("")}</ul></div>`;
+    const finds = fgroup("fg_what", FWHAT) + fgroup("fg_rep", FREP);
+    // the uses: one soft strip; its header carries the unlock check link when the shell names that tool and this is
+    // the visitor's own check (app.js hides it otherwise)
+    const UL_SVG = '<svg class="xl" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 2.5h4.5V7M13.5 2.5 7.5 8.5M12 10v3.5H2.5V4H6"/></svg>';
+    const uses = `<div class="sec-h"><span>${esc(T("h_uses"))}</span><a class="eg" id="ulLink" hidden target="_blank" rel="noopener"><span data-i="ul_more"></span>${UL_SVG}</a></div>` +
+      `<ul class="ugrid" id="uses">` + USES.map(f => `<li class="uc" data-f="${f}"><span class="uc-l">${esc(T("fl_" + f))}</span><b class="uc-v"><span class="skl"></span></b></li>`).join("") + "</ul>";
     // every source has its row from the start, grouped as on EgressLens; answers fill them as they arrive
     // one column per group at wide widths (IP intelligence, registry and scans, mail blocklists), so no column is
     // left half empty; narrower screens fold to two columns and then one
     const group = ([g, ids]) => `<div class="pg" data-g="${g}"><h3>${esc(T("g_" + g))}<span class="pg-n" id="n-${g}"></span></h3>` +
-      ids.map(([id, name]) => `<div class="pr wait" data-s="${id}"><span class="pn">${esc(name)}</span><span class="pa">…</span><span class="pk"></span><span class="pms"></span></div>`).join("") + "</div>";
+      ids.map(([id, name]) => `<div class="pr wait" data-s="${id}"><span class="pn">${esc(name)}</span><span class="pa">…</span><span class="pk"></span></div>`).join("") + "</div>";
     const groups = GROUPS.map(g => `<div class="pcol">${group(g)}</div>`).join("");
     const helpNav = docs.map(([q], i) => `<button type="button" role="tab" data-hq="${i}" aria-selected="${i === 0}">${esc(q)}</button>`).join("");
     const helpC = docs.map(([q, a], i) => `<article data-hqb="${i}"${i ? " hidden" : ""}><h3>${esc(q)}</h3>${a.split(/\n+/).map(p => `<p>${esc(p)}</p>`).join("")}</article>`).join("");
@@ -147,7 +151,7 @@ export async function build({ check = false } = {}) {
       .replace("{{lang}}", lang).replace("{{pathsAttr}}", esc(JSON.stringify(paths))).replace("{{rootAttr}}", slug ? "" : " data-root")
       .replace("{{prepaint}}", PREPAINT).replace("{{head}}", head).replace("{{css}}", cssName).replace("{{js}}", jsName).replace("{{strings}}", sName)
       .split("{{homeHref}}").join(path(slug)).replace("{{langOpts}}", langOpts).replace("{{h1}}", esc(T("h1")))
-      .replace("{{finds}}", finds).replace("{{groups}}", groups)
+      .replace("{{finds}}", finds).replace("{{uses}}", uses).replace("{{groups}}", groups)
       .replace("{{helpNav}}", helpNav).replace("{{helpC}}", helpC).replace("{{data}}", JSON.stringify(data).replace(/</g, "\\u003c"));
     if (/\{\{\w+\}\}/.test(html)) throw new Error("unfilled placeholder in " + path(slug) + ": " + /\{\{\w+\}\}/.exec(html)[0]);
     files[(slug ? slug + "/" : "") + "index.html"] = html;
@@ -193,9 +197,9 @@ export async function build({ check = false } = {}) {
 > ${DNSBL.length} DNS blocklists about an address, then gives a 0–100 score (A–F), whether it is residential or data
 > center, native or broadcast (registered country vs. location), VPN/proxy/Tor flags, and what that means for
 > streaming, AI services, CAPTCHAs, sign-ups and sending mail. Each source's answer is shown with a link to check it.
-> ${keyedSources.length} more sources need an API key (${keyedSources.map(s => s.name).join(", ")}); the live 1ms.dog site enables
-> Cloudflare Radar (the address network's human/bot HTTP traffic share, shown only and never scored) and leaves the rest
-> off unless configured.
+> ${keyedSources.length} more sources need an API key (${keyedSources.map(s => s.name).join(", ")}); the live 1ms.dog site leaves them
+> off unless configured. With RADAR_TOKEN set, it also shows Cloudflare Radar's 7-day human vs automated HTTP request
+> share for the address's network (AS), beside the findings and never scored.
 
 - Page: ${SITE}/ (also ${langs.slice(1).map(([, s]) => "/" + s + "/").join(", ")})
 - Any address or hostname: ${SITE}/?ip=8.8.8.8

@@ -131,7 +131,7 @@ export default {
   pp_abuser: "abuse",
   pp_risk: "fraud score",
   pp_dnsbl: "blocklists",
-  ex_wait: "Finding your exit IPs {n}/{of}", ex_more: "Which IP each site sees", ul_more: "Which streaming and AI services work on this IP", asn_go: "See this network in ASN lookup", ck_more: "Run a full checkup", who_more: "Clean IP but still flagged? Your browser fingerprint or time zone may give you away", v6_more: "Test whether this IPv6 address is reachable", v6_none: "No IPv6 exit found: test your IPv6", src_down: "{list} didn't answer.",
+  ex_wait: "Finding your exit IPs {n}/{of}", ex_more: "Which IP each site sees", ul_more: "Which streaming and AI services work on this IP", asn_go: "See this network in ASN lookup", ck_more: "Run a full checkup", who_more: "Browser fingerprint / time zone may get you flagged", v6_more: "Test whether this IPv6 address is reachable", v6_none: "No IPv6 exit found: test your IPv6", src_down: "{list} didn't answer.",
   col_result: "Answer", f_clean: "Not flagged as proxy or VPN",
   p_why: "{why}: −{n} points",
   col_item: "Check", col_by: "Sources", q_loc: "Location", q_type: "Network type", q_anon: "Proxy / VPN", q_tor: "Tor exit", q_risk: "Fraud score", q_abuse: "Abuse reports", q_reg: "Registration", q_ports: "Open ports", q_dnsbl: "Mail blocklists", q_nodata: "No data", q_clean: "Not flagged by {n} sources", q_tor_yes: "Tor exit", q_tor_no: "Not an exit ({n} sources)", q_abuse_yes: "Abuse reported", q_abuse_no: "None reported", q_by_asn: "(by network)", q_bl_clean: "Not on any of {n}",
@@ -407,6 +407,7 @@ export default {
   x_otx: "OTX pulses:",
   x_otx_white: "OTX whitelisted",
   radar_human: "Human", radar_bot: "Automated",
-  x_radar_asn: "Network:",
-  x_radar_note: "Cloudflare Radar (CC BY-NC 4.0): share of this network's HTTP requests over the last 7 days that Cloudflare classified as likely human or likely automated. It describes the whole network, not this IP.",
+  radar_title: "Network · human/bot traffic", radar_days: "Last 7 days", radar_only: "Network-wide only", radar_none: "No network data",
+  radar_tip: "Cloudflare Radar's classification of this address's network (AS) HTTP requests over the last 7 days: the shares Cloudflare judged likely human and likely automated. It describes the whole network, not this IP, and is never scored. Data: Cloudflare Radar (CC BY-NC 4.0).",
+  src_ms_srv: "Source lookup took {ms} ms (checked by this site's server)", src_ms_browser: "Source lookup took {ms} ms (checked in your browser)",
 };

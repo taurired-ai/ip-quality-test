@@ -1,8 +1,7 @@
-// Cloudflare Radar's network-level human/bot share: parsing, keying, the ASN hand-off and what a shared link keeps.
+// Cloudflare Radar's network-level human/bot share: parsing, ASN lookup and what a shared link keeps.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { SOURCES, radarShare } from "../src/sources.mjs";
-import { skipOf } from "../src/worker.js";
+import { radarShare, firstAsn } from "../src/sources.mjs";
 import { pack } from "../src/share.mjs";
 
 test("Radar's bot-class summary gives a rounded human share and its complement", () => {
@@ -14,35 +13,17 @@ test("Radar's bot-class summary gives a rounded human share and its complement",
   assert.equal(radarShare({ success: false, result: {} }), null);
 });
 
-test("Cloudflare Radar is an optional keyed source for both IP versions", () => {
-  const radar = SOURCES.find(s => s.id === "radar");
-  assert.ok(radar);
-  assert.equal(skipOf(radar, "8.8.8.8", true, {}), "key");
-  assert.equal(skipOf(radar, "8.8.8.8", true, { RADAR_TOKEN: "t" }), null);
-  assert.equal(skipOf(radar, "2606:4700:4700::1111", true, { RADAR_TOKEN: "t" }), null);
-  assert.match(radar.site("8.8.8.8"), /^https:\/\/radar\.cloudflare\.com\/ip\/8\.8\.8\.8$/);
+test("the first ASN comes from the first answered source that has one", () => {
+  assert.equal(firstAsn([{ ok: false, d: { asn: 1 } }, { ok: true, d: { cc: "US" } }, { ok: true, d: { asn: 13335 } }, { ok: true, d: { asn: 15169 } }]), 13335);
+  assert.equal(firstAsn([{ ok: true, d: {} }]), null);
 });
 
-test("the Radar source queries with the reported ASN and labels the answer as AS-level", async () => {
-  const radar = SOURCES.find(s => s.id === "radar");
-  let asked = null;
-  const out = await radar.run("8.8.8.8", {
-    env: { RADAR_TOKEN: "t" },
-    asnP: Promise.resolve(13335),
-    radarBot: async (env, asn) => { asked = [env.RADAR_TOKEN, asn]; return { human: 58, bot: 42 }; },
-  });
-  assert.deepEqual(asked, ["t", 13335]);
-  assert.deepEqual(out, { human: 58, bot: 42, extra: [["x_radar_asn", "AS13335"], ["x_radar_note", ""]] });
-  await assert.rejects(() => radar.run("8.8.8.8", {
-    env: { RADAR_TOKEN: "t" }, asnP: Promise.resolve(null), radarBot: async () => ({ human: 1, bot: 99 }),
-  }), /no asn/);
-});
-
-test("a shared link keeps the ratio without the ASN or the extra note", () => {
+test("a shared link keeps the ratio without the ASN", () => {
   const P = pack({
-    at: "2026-12-20T00:00:00Z", v: 4, ip: "8.8.8.8",
-    res: [{ id: "radar", data: { human: 58, bot: 42, extra: [["x_radar_asn", "AS13335"], ["x_radar_note", ""]] } }],
+    at: "2026-12-20T00:00:00Z", v: 4, ip: "8.8.8.8", res: [],
+    radar: { asn: 13335, human: 58, bot: 42 },
   });
-  assert.deepEqual(P.s.radar, { human: 58, bot: 42 });
+  assert.deepEqual(P.r, { h: 58, b: 42 });
   assert.ok(!JSON.stringify(P).includes("13335"));
+  assert.equal(pack({ at: "2026-12-20T00:00:00Z", v: 4, ip: "8.8.8.8", res: [] }).r, undefined);
 });

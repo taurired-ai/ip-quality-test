@@ -31,24 +31,24 @@ h2 { font-size: 15px; font-weight: 700; }
 .col { min-width: 0; display: flex; flex-direction: column; }
 .sec-h { display: flex; align-items: center; gap: 8px; height: 22px; font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin: 14px 0 6px; }
 .col > .sec-h:first-child { margin-top: 0; }
-.sec-h .eg { margin-left: auto; text-transform: none; letter-spacing: 0; font-weight: 500; font-size: 12px; color: var(--muted); text-decoration: none; }
-.sec-h .eg:hover { color: var(--ink); }
+.sec-h .eg { margin-left: auto; text-transform: none; letter-spacing: 0; font-weight: 500; font-size: 12px; color: var(--muted); text-decoration: underline; text-decoration-thickness: 1px; text-decoration-color: color-mix(in srgb, currentColor 35%, transparent); text-underline-offset: 3px; }
+.sec-h .eg:hover { color: var(--ink); text-decoration-color: currentColor; }
 /* the shell dialog's own entry beside the findings ("something is wrong"): hidden when the page has no shell */
 .rp-btn { margin-left: auto; border: 0; background: none; padding: 0; font: 500 12px var(--f-ui); color: var(--muted); cursor: pointer; text-transform: none; letter-spacing: 0; }
 .rp-btn:hover { color: var(--ink); text-decoration: underline; }
 .rp-btn[hidden] { display: none !important; }
-.verdict .ul, .col > .ul { font-size: 12.5px; color: var(--muted); text-decoration: none; }
-.col > .ul { display: block; margin-top: 8px; }
-.verdict .ul:hover, .col > .ul:hover { color: var(--ink); }
+/* under the verdict a follow-up tool is one accent chip, not a gray sentence; text links in a column are accent
+   with a soft underline. Source rows keep their quieter hover underline. */
+.verdict .ul { display: inline-flex; align-items: center; gap: 5px; align-self: flex-start; max-width: 100%; min-height: 30px; padding: 5px 10px; border-radius: 8px; background: var(--ink-soft); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink) 18%, transparent); color: var(--ink); font-size: 12.5px; font-weight: 600; line-height: 1.35; text-decoration: none; }
+.verdict .ul:hover { background: color-mix(in srgb, var(--ink) 17%, transparent); }
+.col > .ul { display: inline-flex; align-items: center; gap: 4px; align-self: flex-start; margin-top: 8px; color: var(--ink); font-size: 12.5px; font-weight: 500; line-height: 1.45; text-decoration: underline; text-decoration-thickness: 1px; text-decoration-color: color-mix(in srgb, var(--ink) 35%, transparent); text-underline-offset: 3px; }
+.col > .ul:hover { text-decoration-color: currentColor; }
+.verdict .ul span, .col > .ul span { text-wrap: balance; }
 .ul[hidden], .eg[hidden] { display: none !important; }
 #facts .asl { color: inherit; text-decoration: underline dotted; text-underline-offset: 3px; }
-/* a wrapped link balances its lines, so the last one ends well short of the edge and the arrow after it fits:
-   Chinese lets a line break anywhere, and the arrow would otherwise start a line of its own */
-.verdict .ul, .col > .ul { display: block; align-self: flex-start; text-wrap: balance; }
 .sec-h .eg { display: inline-flex; align-items: center; gap: 3px; }
 .xl { width: .95em; height: .95em; flex: none; }
-/* in a wrapped link the arrow rides after the last word, not beside the whole paragraph */
-.verdict .ul .xl, .col > .ul .xl { margin-left: 3px; vertical-align: -1px; }
+.verdict .ul .xl, .col > .ul .xl { flex: none; }
 #facts .asl:hover { color: var(--ink); }
 
 /* the score: ring, verdict, and the deductions in their colors */
@@ -167,7 +167,8 @@ h2 { font-size: 15px; font-weight: 700; }
 .cfc.st-ok .cf-v { color: var(--t1); } .cfc.st-warn .cf-v { color: var(--t3); } .cfc.st-bad .cf-v { color: var(--t5); }
 .cf-d { margin: 0; font-size: 13px; line-height: 1.5; } .cf-d:empty { display: none; }
 .cf-x { margin: 4px 0 0; font-size: 12.5px; line-height: 1.5; color: var(--muted); }
-.cf-x a { color: var(--ink); text-decoration: none; } .cf-x a:hover { text-decoration: underline; }
+.cf-x a { color: var(--ink); text-decoration: underline; text-decoration-thickness: 1px; text-decoration-color: color-mix(in srgb, var(--ink) 35%, transparent); text-underline-offset: 3px; }
+.cf-x a:hover { text-decoration-color: currentColor; }
 .cfc > .btn { align-self: center; min-width: 108px; }
 .cfc > .btn:disabled { opacity: 1; color: var(--muted); }
 .btn .spin { width: 12px; height: 12px; border-radius: 50%; border: 2px solid currentColor; border-right-color: transparent; animation: spin .8s linear infinite; flex: none; }
@@ -259,6 +260,24 @@ html:not([data-own]) .cnt, html:not([data-own]) .cft { display: none; }
 .tag.warn { background: color-mix(in srgb, var(--t3) 16%, transparent); color: var(--t3); }
 .tag.bad { background: color-mix(in srgb, var(--t5) 14%, transparent); color: var(--t5); }
 
+/* Cloudflare Radar's network-level (AS) human/bot share: a soft strip in the findings column, never scored. The
+   human share uses the page accent, the automated share a neutral track; no risk colours, so it reads as context. */
+.netbot { display: flex; flex-direction: column; gap: 7px; margin-top: 12px; padding: 10px 12px 9px; border: 1px solid var(--line); border-radius: 10px; background: color-mix(in srgb, var(--soft) 65%, transparent); cursor: help; }
+.netbot[hidden] { display: none !important; }
+.rb-h { display: flex; align-items: baseline; justify-content: space-between; gap: 4px 12px; flex-wrap: wrap; }
+.rb-t { font-size: 12px; font-weight: 500; color: var(--muted); }
+.rb-v { display: inline-flex; align-items: center; flex-wrap: wrap; gap: 4px 10px; min-height: 20px; font-size: 12px; color: var(--muted); }
+.rb-p { display: inline-flex; align-items: baseline; gap: 3px; white-space: nowrap; }
+.rb-p b { font: 700 14px var(--f-num); color: var(--fg); font-variant-numeric: tabular-nums; }
+.rb-hp b { color: var(--ink); }
+.rb-p .skl { width: 42px; height: 12px; }
+.rb-none { font-size: 12px; }
+.rb-bar { height: 4px; border-radius: 2px; overflow: hidden; background: color-mix(in srgb, var(--muted) 24%, transparent); }
+.rb-bar i { display: block; width: 0; height: 100%; border-radius: 2px; background: var(--ink); transition: width .35s ease; }
+.rb-m { margin: 0; min-height: 18px; font-size: 12px; line-height: 1.5; color: var(--muted); }
+.rb-m a { color: var(--ink); text-decoration: underline; text-decoration-thickness: 1px; text-decoration-color: color-mix(in srgb, var(--ink) 35%, transparent); text-underline-offset: 3px; }
+.rb-m a:hover { text-decoration-color: currentColor; }
+
 /* action bar along the bottom of the hero; the progress line sits on its top border */
 .bar { position: relative; display: flex; align-items: center; gap: 12px; margin: 0 -22px; padding: 12px 22px 14px; border-top: 1px solid var(--line); }
 .prog { position: absolute; left: 0; right: 0; top: -1px; height: 2px; overflow: hidden; }
@@ -275,14 +294,14 @@ html:not([data-own]) .cnt, html:not([data-own]) .cft { display: none; }
    narrower column takes away, and a long source name wraps rather than ending in … */
 @media (min-width: 1100px) {
   .pgroups { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 24px; }
-  .pr { grid-template-columns: minmax(0, 8fr) minmax(0, 13fr) 48px; gap: 6px; }
+  .pr { grid-template-columns: minmax(0, 8fr) minmax(0, 13fr); gap: 6px; }
 }
 .pcol { min-width: 0; }
 .pg { margin-bottom: 14px; }
 .pr.na .pa { color: var(--muted); }
 .pg h3 { font-size: 12px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; height: 20px; display: flex; align-items: center; margin: 0; }
 .pg-n { margin-left: auto; font: 500 12px var(--f-num); letter-spacing: 0; font-variant-numeric: tabular-nums; }
-.pr { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 12fr) 56px; align-items: center; gap: 8px; min-height: 34px; padding: 2px 0; border-top: 1px solid var(--line); font-size: 13px; }
+.pr { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 12fr); align-items: center; gap: 8px; min-height: 34px; padding: 2px 0; border-top: 1px solid var(--line); font-size: 13px; }
 /* a source name wraps rather than ending in … at any width; only Shodan InternetDB and UCEPROTECT L1 need two lines */
 .pn { min-width: 0; line-height: 1.3; }
 .pn a { color: inherit; text-decoration: none; }
@@ -292,7 +311,6 @@ html:not([data-own]) .cnt, html:not([data-own]) .cft { display: none; }
 .pa .m { min-width: 0; overflow-wrap: anywhere; text-wrap: balance; }
 .pl { display: inline-flex; align-items: center; gap: 5px; font: 12px var(--f-num); flex: none; white-space: nowrap; }
 .pk { display: none; }
-.pms { font: 12px var(--f-num); color: var(--muted); text-align: right; font-variant-numeric: tabular-nums; }
 .rkw { display: inline-flex; align-items: baseline; gap: 4px; white-space: nowrap; }
 .rkl { font-size: 11px; color: var(--muted); }
 .pr.wait .pa { color: var(--muted); animation: blink 1.2s ease-in-out infinite; }
@@ -388,7 +406,6 @@ html[data-embed] { scrollbar-gutter: auto; overflow-x: hidden; }
   .uc, .uc:first-child { flex-direction: row; align-items: center; justify-content: space-between; gap: 12px; padding: 7px 12px 8px; border-left: 0; border-top: 1px solid var(--line); }
   .uc:first-child { border-top: 0; }
   .uc-v { min-height: 0; }
-  .pr { grid-template-columns: minmax(0, 7fr) minmax(0, 12fr) 48px; }
   .dialog.help { height: auto; max-height: calc(100vh - 32px); }
   .help-b { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); }
   .help-nav { display: none; }
@@ -420,10 +437,6 @@ body.failed #sgt { display: none !important; }
 body.failed .score { display: block; min-height: 0; }
 body.failed .v-d { min-height: 0; font-size: 14px; }
 body.failed #parts, body.failed #conf, body.failed #hist, body.failed #nextG { display: none !important; }
-@media (max-width: 420px) {
-  .pr { grid-template-columns: minmax(0, 7fr) minmax(0, 12fr); }
-  .pms { display: none; }
-}
 /* four buttons (batch, appeal, check again, run again) don't fit one phone row: two columns, and an odd last one
    takes the whole row. The row was 405px wide in a 294px bar, so the page scrolled sideways */
 @media (max-width: 460px) {
@@ -435,7 +448,8 @@ body.failed #parts, body.failed #conf, body.failed #hist, body.failed #nextG { d
 .bt { padding: 20px 22px 18px; display: flex; flex-direction: column; gap: 14px; }
 .bt-h { display: flex; align-items: baseline; justify-content: space-between; gap: 8px 20px; flex-wrap: wrap; }
 .bt h1 { font-size: clamp(20px, 2.6vw, 26px); line-height: 1.25; letter-spacing: -.015em; font-weight: 700; }
-.bt-h .ul { font-size: 13px; color: var(--muted); }
+.bt-h .ul { font-size: 13px; color: var(--ink); text-decoration: underline; text-decoration-thickness: 1px; text-decoration-color: color-mix(in srgb, var(--ink) 35%, transparent); text-underline-offset: 3px; font-weight: 500; }
+.bt-h .ul:hover { text-decoration-color: currentColor; }
 .bt-ask { display: flex; flex-direction: column; gap: 10px; }
 .bt-ask[hidden], .bt-res[hidden], .bt-acts[hidden] { display: none; }
 .bt-ask textarea { width: 100%; min-height: 120px; resize: vertical; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); color: var(--fg); font: 14px/1.6 var(--f-num); outline: none; }

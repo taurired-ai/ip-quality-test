@@ -10,6 +10,7 @@
 //   { t: minutes since 1970, f: 4 | 6, i?: address, s: { source id: answer }, x: [sources that failed],
 //     k: { source id: why it doesn't apply }, b: { blocklist id: 1 listed | 0 clean | 2 no answer },
 //     g?: the /24's conclusion when it was servers: { k: "hosting", n: names that said so },
+//     r?: Cloudflare Radar's network human/bot share: { h: human %, b: automated % } (never the ASN),
 //     c?: Cloudflare's human check when it was run: "p" passed without a click | "c" after a click | "f" refused }
 // Without the address (the default) the answers keep only what the score and the findings need: the country, network
 // type, flags, risk scores, which public lists named it, the routing verdicts and whether the reverse DNS matches its
@@ -22,18 +23,17 @@ export { CodecError };
 
 export const FORMAT = 2;
 // What a link without the address keeps: the score reads these (the lists' findings, the RPKI verdict, whether the
-// reverse DNS name matches), plus Cloudflare Radar's network-level human/bot share (no ASN or address in it). None of
-// them names the address or its prefix.
+// reverse DNS name matches), and none of them names the address or its prefix
 const KEEP = ["cc", "regCc", "asCc", "rir", "type", "tor", "vpn", "proxy", "abuser", "relay", "risk", "anycast", "ports", "tags",
-  "lists", "announced", "rpki", "fcrdns", "human", "bot"];
+  "lists", "announced", "rpki", "fcrdns"];
 const BL = { 1: true, 0: false, 2: null };
 // Cloudflare's human check: the page's words for it and the link's letters
 const CF_CODE = { pass: "p", click: "c", fail: "f" };
 export const CF_OF = { p: "pass", c: "click", f: "fail" };
 
 // at: when the sources answered (ISO string or ms); res: [{ id, data }]; bl: [{ id, listed }]; fails: [ids];
-// skip: { id: reason }
-export function pack({ at, v, ip, res, fails = [], skip = {}, bl = [], cf, seg, details = false }) {
+// skip: { id: reason }; radar: { human, bot } (Cloudflare Radar's network share, kept as percentages without the ASN)
+export function pack({ at, v, ip, res, fails = [], skip = {}, bl = [], cf, seg, radar, details = false }) {
   const s = {};
   for (const r of res) {
     const d = {};
@@ -50,6 +50,7 @@ export function pack({ at, v, ip, res, fails = [], skip = {}, bl = [], cf, seg, 
   // the /24's conclusion is score evidence (src/score.mjs), so the link carries it: opening it replays the score it
   // showed. A link made before this field existed has none and scores as it did.
   if (seg && seg.kind === "hosting") P.g = { k: seg.kind, n: seg.named || 0 };
+  if (radar && typeof radar.human === "number" && typeof radar.bot === "number") P.r = { h: radar.human, b: radar.bot };
   if (CF_CODE[cf]) P.c = CF_CODE[cf];
   return P;
 }

@@ -131,7 +131,7 @@ export default {
   pp_abuser: "濫用",
   pp_risk: "詐騙分數",
   pp_dnsbl: "黑名單",
-  ex_wait: "正在找你的出口 IP {n}/{of}", ex_more: "不同網站看到的 IP", ul_more: "這個 IP 能解鎖哪些串流影音和 AI", asn_go: "在 ASN 查詢裡看這個網路", ck_more: "做一次完整健檢", who_more: "IP 很乾淨卻還是被認出來？可能是瀏覽器指紋或時區露了餡", v6_more: "測測這個 IPv6 位址連不連得到", v6_none: "沒有找到 IPv6 出口，測測你的 IPv6", src_down: "{list} 沒有回應。",
+  ex_wait: "正在找你的出口 IP {n}/{of}", ex_more: "不同網站看到的 IP", ul_more: "這個 IP 能解鎖哪些串流影音和 AI", asn_go: "在 ASN 查詢裡看這個網路", ck_more: "做一次完整健檢", who_more: "瀏覽器指紋 / 時區可能導致被識別", v6_more: "測測這個 IPv6 位址連不連得到", v6_none: "沒有找到 IPv6 出口，測測你的 IPv6", src_down: "{list} 沒有回應。",
   col_result: "結果", f_clean: "沒有被標為代理或 VPN",
   p_why: "{why}：扣 {n} 分",
   col_item: "項目", col_by: "來源", q_loc: "位置", q_type: "網路類型", q_anon: "代理 / VPN", q_tor: "Tor 出口", q_risk: "詐騙分數", q_abuse: "濫用紀錄", q_reg: "註冊資訊", q_ports: "開放的連接埠", q_dnsbl: "郵件黑名單", q_nodata: "沒有資料", q_clean: "{n} 個來源都沒有標記", q_tor_yes: "是 Tor 出口", q_tor_no: "不是（{n} 個來源）", q_abuse_yes: "有濫用紀錄", q_abuse_no: "沒有紀錄", q_by_asn: "（依所屬網路）", q_bl_clean: "{n} 個都沒有收錄",
@@ -407,6 +407,7 @@ export default {
   x_otx: "OTX 情報：",
   x_otx_white: "OTX 白名單",
   radar_human: "人類", radar_bot: "自動化",
-  x_radar_asn: "所在網路：",
-  x_radar_note: "Cloudflare Radar（CC BY-NC 4.0）：該網路近 7 天的 HTTP 請求中，Cloudflare 判為人類和自動化的比例；只說明整個網路，不代表這個 IP。",
+  radar_title: "所在網路 · 人機流量", radar_days: "近 7 天", radar_only: "僅代表網路", radar_none: "暫無網路資料",
+  radar_tip: "Cloudflare Radar 對該位址所在網路（AS）近 7 天 HTTP 請求的分類：Cloudflare 判為可能人類和可能自動化的比例。它只描述整個網路，不代表這個 IP，也不參與評分。資料：Cloudflare Radar（CC BY-NC 4.0）。",
+  src_ms_srv: "來源查詢耗時 {ms} ms（本站伺服器查詢）", src_ms_browser: "來源查詢耗時 {ms} ms（你的瀏覽器查詢）",
 };

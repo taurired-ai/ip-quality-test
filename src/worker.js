@@ -19,7 +19,7 @@
 //   POST /api/turnstile       {token}: verifies a token the page's Turnstile widget handed back (siteverify)
 // Answers are cached per address for CACHE_TTL seconds, so a busy address costs the sources one lookup.
 import { family, canon, isPublic, reverse } from "./ip.mjs";
-import { SOURCES, DNSBL, ELSEWHERE, radarShare } from "./sources.mjs";
+import { SOURCES, DNSBL, ELSEWHERE, radarShare, firstAsn } from "./sources.mjs";
 import { assess } from "./score.mjs";
 import { kindOf } from "./seg.mjs";
 import { decode, unpackResults, SHARE_PATH } from "./share.mjs";
@@ -256,7 +256,7 @@ async function segNear(env, ip, v, ctx) {
 
 // Cloudflare Radar: share of the AS's HTTP requests in the last 7 days that Cloudflare classified as likely human vs
 // likely automated. Only the ASN goes to Cloudflare, never the checked or visitor address; answers (and failures) are
-// cached by ASN in Cloudflare's cache. Absent RADAR_TOKEN leaves the source off.
+// cached by ASN in Cloudflare's cache. Absent RADAR_TOKEN turns it off. A top-level supplement, not a source row.
 async function radarBot(env, asn, ctx) {
   if (!env.RADAR_TOKEN || !asn) return null;
   const key = new Request(`https://ipqs.cache/${CACHE_VER}/radar/${asn}`);
@@ -280,14 +280,6 @@ async function radarBot(env, asn, ctx) {
     headers: { "Content-Type": "application/json", "Cache-Control": `public, max-age=${d ? RADAR_TTL : RADAR_FAIL_TTL}` },
   })).catch(() => {}));
   return d;
-}
-
-// The first ASN any answered source gave (for the cached-answer path, where the answers are already in hand).
-function firstAsn(sources) {
-  for (const r of sources) {
-    if (r && r.ok && r.d && r.d.asn != null && Number.isFinite(+r.d.asn) && +r.d.asn > 0) return +r.d.asn;
-  }
-  return null;
 }
 
 // A promise for the first ASN the running sources report: resolves as soon as one answers, or null when they are all
@@ -339,9 +331,14 @@ export function skipOf(s, ip, self, env) {
 // send() is the stream's writer, or a no-op for JSON.
 async function collect({ request, env, ctx, ip, self, v, hit, skip, send }) {
   const cache = caches.default, key = new Request(`https://ipqs.cache/${CACHE_VER}/${ip}`);
-  let raw, cached = false;
+  let raw, cached = false, radar = null;
   // what Cloudflare sees for this very request: the visitor's own address only, never cached
   const own = !skip.cloudflare ? runSource(SOURCES.find(s => s.own), ip, { env, cf: request.cf }).then(r => { send({ t: "src", ...r }); return r; }) : null;
+  const sendRadar = async r => {
+    radar = r && typeof r.human === "number" ? r : null;
+    await send({ t: "radar", ok: !!radar, d: radar || undefined });
+    return radar;
+  };
   if (hit) {
     raw = await hit.json(); cached = true;
     // A cached answer is served as it was read: a source that failed last time is not asked again on every hit.
@@ -351,42 +348,50 @@ async function collect({ request, env, ctx, ip, self, v, hit, skip, send }) {
     const ctx2 = { env, torList };
     const kept = raw.sources.filter(r => SOURCES.some(s => s.id === r.id && !skip[s.id]));
     const missing = SOURCES.filter(s => !s.own && !skip[s.id] && !kept.some(r => r.id === s.id));
-    if (missing.length) {
-      // an old cached answer has no Radar row: the ASN is already in the cached sources, so ask Radar by ASN now
-      const ctx3 = { ...ctx2, asnP: Promise.resolve(firstAsn(kept)), radarBot: (e, asn) => radarBot(e, asn, ctx) };
-      raw.sources = [...kept, ...await Promise.all(missing.map(s => runSource(s, ip, ctx3)))];
-    } else raw.sources = kept;
+    raw.sources = missing.length ? [...kept, ...await Promise.all(missing.map(s => runSource(s, ip, ctx2)))] : kept;
     for (const r of raw.sources) await send({ t: "src", ...r });
     for (const b of raw.dnsbl) await send({ t: "bl", ...b });
+    // Radar is not a source row: serve the cached result, or (for an answer cached before it moved out) ask by ASN
+    if (env.RADAR_TOKEN) {
+      let r = raw.radar && typeof raw.radar.human === "number" ? raw.radar : null;
+      if (!r) {
+        const asn = firstAsn(raw.sources);
+        const d = asn ? await radarBot(env, asn, ctx) : null;
+        r = d ? { asn, human: d.human, bot: d.bot, days: 7 } : null;
+      }
+      await sendRadar(r);
+    }
   } else {
     const ctx2 = { env, torList };
     const list = SOURCES.filter(s => !s.own && !skip[s.id]);
     // Radar needs the ASN another source reports: it waits on the first one, while every source still runs at once
-    const gate = asnGate();
-    const ctx3 = { ...ctx2, asnP: gate.p, radarBot: (e, asn) => radarBot(e, asn, ctx) };
-    const jobs = list.map(s => {
-      const p = runSource(s, ip, ctx3).then(r => {
-        if (s.id !== "radar" && r.ok && r.d) gate.see(r.d.asn);
-        send({ t: "src", ...r });
-        return r;
-      });
-      return { radar: s.id === "radar", p };
-    });
-    Promise.all(jobs.filter(j => !j.radar).map(j => j.p)).then(() => gate.done());
+    const gate = env.RADAR_TOKEN ? asnGate() : null;
+    const jobs = list.map(s => runSource(s, ip, ctx2).then(r => {
+      if (gate && r.ok && r.d) gate.see(r.d.asn);
+      send({ t: "src", ...r });
+      return r;
+    }));
+    if (gate) Promise.all(jobs).then(() => gate.done());
+    const radarP = gate ? (async () => {
+      const asn = await gate.p;
+      const d = asn ? await radarBot(env, asn, ctx) : null;
+      return sendRadar(d ? { asn, human: d.human, bot: d.bot, days: 7 } : null);
+    })() : Promise.resolve(null);
     // the /24 portrait is asked beside the sources, never after them
     const [sources, bl, seg] = await Promise.all([
-      Promise.all(jobs.map(j => j.p)),
+      Promise.all(jobs),
       dnsbl(ip, b => send({ t: "bl", ...b })),
       segNear(env, ip, v, ctx),
     ]);
-    raw = { at: new Date().toISOString(), sources, dnsbl: bl, seg };
+    const r = await radarP;
+    raw = { at: new Date().toISOString(), sources, dnsbl: bl, seg, ...(r ? { radar: r } : {}) };
     ctx.waitUntil(cache.put(key, new Response(JSON.stringify(raw), { headers: { "Content-Type": "application/json", "Cache-Control": `public, max-age=${CACHE_TTL}` } })));
   }
   const sources = own ? [await own, ...raw.sources] : raw.sources;
   // an answer cached before /24 portraits were read has none: it scores as it did until its six hours are up
   const seg = raw.seg || null;
   const result = assess(sources.filter(s => s.ok).map(s => ({ id: s.id, data: s.d })), raw.dnsbl, seg);
-  return { sources, dnsbl: raw.dnsbl, at: raw.at, cached, result, seg };
+  return { sources, dnsbl: raw.dnsbl, at: raw.at, cached, result, seg, radar };
 }
 
 async function check(request, env, ctx, rec = {}) {
@@ -424,8 +429,8 @@ async function check(request, env, ctx, rec = {}) {
   // ?format=json: the same answers and score as one JSON document, for scripts (no stream, so it waits for the slowest
   // source). CORS is open: there is nothing to authenticate and the answer is public.
   if (url.searchParams.get("format") === "json") {
-    const { sources, dnsbl: bl, at, cached, result, seg } = await collect({ request, env, ctx, ip, self, v, hit, skip, send: async () => {} });
-    return seal(json({ ip, version: v, self, at, cached, seg, rate_limit: rateLimit(env), elsewhere: ELSEWHERE.map(([name, f]) => [name, f(ip)]), sources, dnsbl: bl, ...result },
+    const { sources, dnsbl: bl, at, cached, result, seg, radar } = await collect({ request, env, ctx, ip, self, v, hit, skip, send: async () => {} });
+    return seal(json({ ip, version: v, self, at, cached, seg, radar, rate_limit: rateLimit(env), elsewhere: ELSEWHERE.map(([name, f]) => [name, f(ip)]), sources, dnsbl: bl, ...result },
       200, { "Access-Control-Allow-Origin": "*", ...rateHeaders(env) }));
   }
 
@@ -435,9 +440,9 @@ async function check(request, env, ctx, rec = {}) {
 
   ctx.waitUntil((async () => {
     try {
-      await send({ t: "start", ip, v, self, skip, bl: blIds, n: SOURCES.filter(s => !skip[s.id]).length });
-      const { at, cached, result, seg } = await collect({ request, env, ctx, ip, self, v, hit, skip, send });
-      await send({ t: "done", ...result, seg, at, cached, elsewhere: ELSEWHERE.map(([name, f]) => [name, f(ip)]) });
+      await send({ t: "start", ip, v, self, skip, bl: blIds, n: SOURCES.filter(s => !skip[s.id]).length, radar: !!env.RADAR_TOKEN });
+      const { at, cached, result, seg, radar } = await collect({ request, env, ctx, ip, self, v, hit, skip, send });
+      await send({ t: "done", ...result, seg, at, cached, radar, elsewhere: ELSEWHERE.map(([name, f]) => [name, f(ip)]) });
     } catch (e) {
       await send({ t: "error", error: "internal" });
     } finally {
@@ -594,6 +599,8 @@ const OPENAPI = {
         confidence: { type: "object", properties: { level: { enum: ["low", "mid", "high"] }, sources: { type: "integer" }, riskSources: { type: "integer" } } },
         seg: { type: ["object", "null"], description: "The /24's own conclusion from the lists service, when it answered: kind, names that named the range, and whether the score used it",
           properties: { kind: { type: "string" }, named: { type: "integer" }, of: { type: "integer" }, applied: { type: "boolean" } } },
+        radar: { type: ["object", "null"], description: "Cloudflare Radar's 7-day HTTP human/bot classification share for the address's network (AS), when RADAR_TOKEN is set; a display-only top-level supplement, never scored",
+          properties: { asn: { type: "integer" }, human: { type: "integer" }, bot: { type: "integer" }, days: { type: "integer" } } },
         summary: { type: "object", description: "What was found: location, network, flags, lists, cloud, /24 neighbours, routing, OTX, DNSBL counts" },
         sources: { type: "array", items: { type: "object", properties: { id: { type: "string" }, ok: { type: "boolean" }, ms: { type: "integer" }, d: { type: "object" }, err: { type: "string" } } } },
         dnsbl: { type: "array", items: { type: "object", properties: { id: { type: "string" }, name: { type: "string" }, listed: { type: ["boolean", "null"] }, codes: { type: "array", items: { type: "string" } } } } },
