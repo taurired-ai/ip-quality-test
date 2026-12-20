@@ -131,7 +131,7 @@ export async function build({ check = false } = {}) {
     // the uses: one soft strip; its header carries the unlock check link when the shell names that tool and this is
     // the visitor's own check (app.js hides it otherwise)
     const UL_SVG = '<svg class="xl" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 2.5h4.5V7M13.5 2.5 7.5 8.5M12 10v3.5H2.5V4H6"/></svg>';
-    const uses = `<div class="sec-h"><span>${esc(T("h_uses"))}</span><a class="eg" id="ulLink" hidden target="_blank" rel="noopener"><span data-i="ul_more"></span>${UL_SVG}</a></div>` +
+    const uses = `<div class="sec-h"><span>${esc(T("h_uses"))}</span><a class="eg" id="ulLink" hidden target="_blank" rel="noopener"><span>${esc(T("ul_more"))}</span>${UL_SVG}</a></div>` +
       `<ul class="ugrid" id="uses">` + USES.map(f => `<li class="uc" data-f="${f}"><span class="uc-l">${esc(T("fl_" + f))}</span><b class="uc-v"><span class="skl"></span></b></li>`).join("") + "</ul>";
     // every source has its row from the start, grouped as on EgressLens; answers fill them as they arrive
     // one column per group at wide widths (IP intelligence, registry and scans, mail blocklists), so no column is
