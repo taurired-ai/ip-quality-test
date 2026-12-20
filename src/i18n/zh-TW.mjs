@@ -407,7 +407,7 @@ export default {
   x_otx: "OTX 情報：",
   x_otx_white: "OTX 白名單",
   radar_human: "人類", radar_bot: "自動化",
-  radar_title: "所在網路 · 人機流量", radar_days: "近 7 天", radar_only: "僅代表網路", radar_none: "暫無網路資料",
+  radar_none: "暫無網路資料",
   radar_tip: "Cloudflare Radar 對該位址所在網路（AS）近 7 天 HTTP 請求的分類：Cloudflare 判為可能人類和可能自動化的比例。它只描述整個網路，不代表這個 IP，也不參與評分。資料：Cloudflare Radar（CC BY-NC 4.0）。",
   src_ms_srv: "來源查詢耗時 {ms} ms（本站伺服器查詢）", src_ms_browser: "來源查詢耗時 {ms} ms（你的瀏覽器查詢）",
 };

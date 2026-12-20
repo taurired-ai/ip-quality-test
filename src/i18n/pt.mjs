@@ -407,7 +407,7 @@ export default {
   x_otx: "Pulses OTX:",
   x_otx_white: "OTX lista branca",
   radar_human: "Humano", radar_bot: "Automatizado",
-  radar_title: "Rede · tráfego humano/bot", radar_days: "Últimos 7 dias", radar_only: "Só a rede inteira", radar_none: "Sem dados de rede",
+  radar_none: "Sem dados de rede",
   radar_tip: "Classificação do Cloudflare Radar para os pedidos HTTP desta rede (AS) nos últimos 7 dias: proporção considerada provavelmente humana ou automatizada pela Cloudflare. Descreve a rede inteira, não este IP, e nunca entra na pontuação. Dados: Cloudflare Radar (CC BY-NC 4.0).",
   src_ms_srv: "A consulta à fonte levou {ms} ms (feita pelo servidor do site)", src_ms_browser: "A consulta à fonte levou {ms} ms (feita no seu navegador)",
 };

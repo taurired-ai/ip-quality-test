@@ -407,7 +407,7 @@ export default {
   x_otx: "OTX 情报：",
   x_otx_white: "OTX 白名单",
   radar_human: "人类", radar_bot: "自动化",
-  radar_title: "所在网络 · 人机流量", radar_days: "近 7 天", radar_only: "仅代表网络", radar_none: "暂无网络数据",
+  radar_none: "暂无网络数据",
   radar_tip: "Cloudflare Radar 对该地址所在网络（AS）近 7 天 HTTP 请求的分类：Cloudflare 判为可能人类和可能自动化的比例。它只描述整个网络，不代表这个 IP，也不参与评分。数据：Cloudflare Radar（CC BY-NC 4.0）。",
   src_ms_srv: "来源查询耗时 {ms} ms（本站服务器查询）", src_ms_browser: "来源查询耗时 {ms} ms（你的浏览器查询）",
 };

@@ -329,7 +329,7 @@ import { verdictOf, verdictText } from "./verdict.mjs";
     $("#gNum").textContent = "–"; $("#gGrade").innerHTML = "&nbsp;";
     $("#vHead").textContent = t("checking"); const vt = $("#vText"); vt.classList.remove("err"); vt.innerHTML = '<span class="skl"></span>';
     $("#parts").innerHTML = "&nbsp;";
-    $$("#facts b").forEach((b, i) => { b.className = i ? "" : "ipv"; b.innerHTML = SKL; });
+    $$("#facts > li > b").forEach((b, i) => { b.className = i ? "" : "ipv"; b.innerHTML = SKL; });
     $$(".fc, .uc").forEach(c => { c.className = c.classList.contains("uc") ? "uc" : "fc"; c.style.removeProperty("--pc"); setWhy(c, ""); c.querySelector(".fc-v, .uc-v").innerHTML = '<span class="skl"></span>'; const p = c.querySelector(".fr-p"); if (p) p.textContent = ""; const st = c.querySelector(".st"); if (st) st.textContent = ""; const w = c.querySelector(".fc-s"); if (w) { w.textContent = ""; w.className = "fc-s"; } });
     for (const id in PR) { const r = PR[id]; r.hidden = false; r.className = "pr wait"; setWhy(r, ""); r.querySelector(".pa").textContent = "…"; r.querySelector(".pk").innerHTML = ""; }
     radarReset(!SHARED);
@@ -359,7 +359,7 @@ import { verdictOf, verdictText } from "./verdict.mjs";
     $("#gArc").style.strokeDashoffset = 100; $("#gSeg").innerHTML = "";
     $("#gNum").textContent = "–"; $("#gGrade").innerHTML = "&nbsp;";
     $("#parts").innerHTML = "&nbsp;";
-    $$("#facts b").forEach((b, i) => { b.className = i ? "" : "ipv"; b.textContent = "–"; });
+    $$("#facts > li > b").forEach((b, i) => { b.className = i ? "" : "ipv"; b.textContent = "–"; });
     $$(".fc, .uc").forEach(c => {
       c.className = c.classList.contains("uc") ? "uc" : "fc";
       c.style.removeProperty("--pc"); setWhy(c, "");
@@ -491,14 +491,14 @@ import { verdictOf, verdictText } from "./verdict.mjs";
   let LAST_ME = null;
   function showMe(me, ip) {
     LAST_ME = { me, ip };
-    const fb = $$("#facts b");
+    const fb = $$("#facts > li > b");
     fb[0].className = "ipv"; fb[0].innerHTML = ipHtml(ip, family(ip));
     paintMeWhere(fb);
     if (me.asn || me.org) { fb[2].className = ""; fb[2].innerHTML = `${me.asn ? "AS" + me.asn + " " : ""}<span class="m">${esc(me.org || "")}</span>`; }
     noteMine(ip, /^[A-Z]{2}$/.test(me.country || "") ? me.country : "");
   }
   // the place cell alone, so the city table can name it again after it arrives without touching the other cells
-  function paintMeWhere(fb = $$("#facts b")) {
+  function paintMeWhere(fb = $$("#facts > li > b")) {
     if (!LAST_ME) return;
     const me = LAST_ME.me, cc = /^[A-Z]{2}$/.test(me.country || "") ? me.country : "";
     const where = [cityName(me.city), cc && country(cc)].filter(Boolean).join(citySep());
@@ -515,39 +515,42 @@ import { verdictOf, verdictText } from "./verdict.mjs";
       return { ...base, ok: true, ms: Date.now() - t0, d };
     }, e => ({ ...base, ok: false, ms: Date.now() - t0, err: String(e && e.message || e).slice(0, 80) }));
   }
-  // Cloudflare Radar's AS-level human/bot HTTP request share: a display-only strip in the hero's findings column,
+  // Cloudflare Radar's AS-level human/bot HTTP request share: a display-only sub-line under the network fact,
   // never scored. It reserves its slot from the check start when RADAR_TOKEN is configured, and says when there is
   // no answer instead of disappearing after the layout has painted.
   function radarSkeleton() {
-    $("#radarV").innerHTML = '<span class="rb-p"><i class="skl"></i></span><span class="rb-p"><i class="skl"></i></span>';
-    $("#radarBar").style.width = "0";
-    $("#radarM").innerHTML = "&nbsp;";
+    $("#radarV").innerHTML = '<span class="nb-sk"><i class="skl"></i></span><span class="nb-sk"><i class="skl"></i></span>';
+    $("#radarBarB").style.width = "0";
+    $("#radarBarH").style.width = "0";
+    $("#radarLink").href = "https://radar.cloudflare.com/";
   }
   function radarReset(show = false) {
     RADAR = null;
     const box = $("#radarBox"); if (!box) return;
     box.hidden = !show;
+    box.classList.remove("none");
     radarSkeleton();
     setWhy(box, "");
   }
   function radarPaint(m) {
     const box = $("#radarBox"); if (!box) return;
+    const link = $("#radarLink");
     if (!m || !m.ok || !m.d || typeof m.d.human !== "number") {
-      RADAR = null; box.hidden = false;
-      $("#radarV").innerHTML = `<span class="rb-none">${esc(t("radar_none"))}</span>`;
-      $("#radarBar").style.width = "0";
-      $("#radarM").innerHTML = "&nbsp;";
+      RADAR = null; box.hidden = false; box.classList.add("none");
+      $("#radarV").innerHTML = `<span class="nb-none">${esc(t("radar_none"))}</span>`;
+      $("#radarBarB").style.width = "0";
+      $("#radarBarH").style.width = "0";
+      if (link) link.href = "https://radar.cloudflare.com/";
       setWhy(box, t("radar_tip"));
       return;
     }
     const d = m.d, asn = Number.isFinite(+d.asn) && +d.asn > 0 ? +d.asn : null;
     RADAR = { asn, human: d.human, bot: d.bot };
-    box.hidden = false;
-    $("#radarV").innerHTML = `<span class="rb-p rb-hp"><b>${d.human}%</b> ${esc(t("radar_human"))}</span><span class="rb-p rb-bp"><b>${d.bot}%</b> ${esc(t("radar_bot"))}</span>`;
-    $("#radarBar").style.width = Math.max(0, Math.min(100, d.human)) + "%";
-    const meta = [asn ? "AS" + asn : "", t("radar_days"), t("radar_only")].filter(Boolean).join(" · ");
-    const href = asn ? "https://radar.cloudflare.com/as" + asn : "https://radar.cloudflare.com/";
-    $("#radarM").innerHTML = `${esc(meta)} · <a href="${href}" target="_blank" rel="noopener noreferrer">Cloudflare Radar</a>`;
+    box.hidden = false; box.classList.remove("none");
+    $("#radarV").innerHTML = `<span class="nb-p nb-a"><b>${d.bot}%</b> ${esc(t("radar_bot"))}</span><span class="nb-sep" aria-hidden="true">·</span><span class="nb-p nb-hp"><b>${d.human}%</b> ${esc(t("radar_human"))}</span>`;
+    $("#radarBarB").style.width = Math.max(0, Math.min(100, d.bot)) + "%";
+    $("#radarBarH").style.width = Math.max(0, Math.min(100, d.human)) + "%";
+    if (link) link.href = asn ? "https://radar.cloudflare.com/as" + asn : "https://radar.cloudflare.com/";
     setWhy(box, t("radar_tip"));
   }
   function accept(m) {
@@ -559,7 +562,7 @@ import { verdictOf, verdictText } from "./verdict.mjs";
     if (m.t === "start") {
       CUR = m; RES = []; BLR = []; PEND = []; FAILS = []; SKIP = {};
       segStart(m.ip, m.v);
-      const b = $("#facts b"); b.className = "ipv"; b.innerHTML = ipHtml(m.ip, m.v);
+      const b = $("#facts > li > b"); b.className = "ipv"; b.innerHTML = ipHtml(m.ip, m.v);
       // sources this deployment has no keys for stay out of the list (the same for every address); the ones that don't apply to this address (IPv4-only lists, the visitor's own address) keep their row
       const cur = m, browserIds = Object.keys(m.skip).filter(id => m.skip[id] === "browser");
       const mine = browserIds;
@@ -647,7 +650,7 @@ import { verdictOf, verdictText } from "./verdict.mjs";
   function paintFacts(r) {
     const s = r.summary;
     // the address and the reverse DNS name are what "hide" blurs (style.css), so their cells keep their class
-    const CLS = ["ipv", "", "", "host", ""], fb = $$("#facts b"), set = (i, h) => { fb[i].className = CLS[i] || ""; fb[i].innerHTML = h; };
+    const CLS = ["ipv", "", "", "host", ""], fb = $$("#facts > li > b"), set = (i, h) => { fb[i].className = CLS[i] || ""; fb[i].innerHTML = h; };
     // the databases can put the address in different cities: show the two most agreed on, the rest on hover
     const main = cityName(s.city);
     const cs = (s.cities || []).map(c => ({ ...c, city: cityName(c.city) }));
@@ -1034,7 +1037,7 @@ import { verdictOf, verdictText } from "./verdict.mjs";
     CUR = { ip: P.i || null, v: P.f }; RES = []; BLR = []; FAILS = (P.x || []).slice(); SKIP = { ...(P.k || {}) };
     // a shared result with its address can show that address's /24 (public facts about the /24, read now)
     segStart(P.i, P.f);
-    const b = $("#facts b"); b.className = "ipv";
+    const b = $("#facts > li > b"); b.className = "ipv";
     b.innerHTML = P.i ? ipHtml(P.i, P.f) : `<span class="m">${esc(t("r_hidden"))} · IPv${P.f}</span>`;
     for (const id in PR) {
       if (PR[id].closest('[data-g="dnsbl"]')) {
@@ -1047,10 +1050,10 @@ import { verdictOf, verdictText } from "./verdict.mjs";
       else if (SKIP[id]) prSet(id, "na", `<span class="m">${esc(t("skip_" + SKIP[id]))}</span>`, "", "");
       else PR[id].hidden = true;
     }
-    // Cloudflare Radar's share rides in the shared payload as percentages only (no ASN); older links kept it in a
-    // source answer before it moved into the hero
+    // Cloudflare Radar's share travels only with an address-bearing link (its network facts are hidden by default;
+    // the payload carries the percentages, never the ASN). Older links kept it in a source answer.
     const oldRadar = P.s && P.s.radar && typeof P.s.radar.human === "number" ? P.s.radar : null;
-    const radar = P.r && typeof P.r.h === "number" ? { human: P.r.h, bot: P.r.b } : oldRadar ? { human: oldRadar.human, bot: oldRadar.bot } : null;
+    const radar = P.i ? (P.r && typeof P.r.h === "number" ? { human: P.r.h, bot: P.r.b } : oldRadar ? { human: oldRadar.human, bot: oldRadar.bot } : null) : null;
     $("#radarBox").hidden = !radar;
     if (radar) radarPaint({ ok: true, d: radar });
     total = got = RES.length + BLR.length; progress();

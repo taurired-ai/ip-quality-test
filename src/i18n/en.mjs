@@ -407,7 +407,7 @@ export default {
   x_otx: "OTX pulses:",
   x_otx_white: "OTX whitelisted",
   radar_human: "Human", radar_bot: "Automated",
-  radar_title: "Network · human/bot traffic", radar_days: "Last 7 days", radar_only: "Network-wide only", radar_none: "No network data",
+  radar_none: "No network data",
   radar_tip: "Cloudflare Radar's classification of this address's network (AS) HTTP requests over the last 7 days: the shares Cloudflare judged likely human and likely automated. It describes the whole network, not this IP, and is never scored. Data: Cloudflare Radar (CC BY-NC 4.0).",
   src_ms_srv: "Source lookup took {ms} ms (checked by this site's server)", src_ms_browser: "Source lookup took {ms} ms (checked in your browser)",
 };

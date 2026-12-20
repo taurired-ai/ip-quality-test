@@ -543,14 +543,17 @@ requests per 5 minutes API limit. The address cache keeps a successful result an
 on the next hit; an absent token sends `radar: false` in `start` and no line. `src/score.mjs` never reads it, so the
 score, deductions, grade, ceilings, uses and confidence counts do not change.
 
-The page integrates it into the main card as the owner chose after a screenshot review (2026-12-20): a soft strip in
-the right findings column between the reputation cells and the uses strip. It shows "network · human/bot traffic",
-the two percentages, a two-tone bar (the page accent for human, a neutral track for automated — never risk colours),
-and a caption with `AS<ASN> · last 7 days · network-wide only · Cloudflare Radar` linking to Radar's AS page; the
-tooltip says it describes the whole network, not this IP, and is never scored. A skeleton holds the slot from the
-check start when the token is configured so the block does not shift the page; no answer shows "no network data".
-Shared links carry the two percentages as `r: { h, b }` and never the ASN; old shared links that have the old source
-answer still replay. The Radar API data is CC BY-NC 4.0 and the strip links to Radar as credit.
+After a screenshot review the owner simplified the layout again (2026-12-20): the share is not a separate chart
+card. It is a display-only sub-line inside the address facts, under the `network` field's value, so it reads as one
+property of that network, not a dashboard. It writes the percentages in plain order — `automated 94% · human 6%` —
+beside a 100% two-segment bar with both parts filled (neutral slate for automated, the page accent for human; never
+an empty track or risk colours), the `Cloudflare Radar` link (to the AS page) and an info icon; the row's tooltip
+says it is the 7-day HTTP request classification of the whole network, not this IP, is never scored and is CC BY-NC
+4.0. The network fact already names the AS, so the line does not repeat AS number, title or 7-day caption. A skeleton
+holds the sub-line from the check start when the token is configured, so the facts below do not shift; no answer says
+"no network data" in place. Because it lives under the network field, shared links carry the two percentages as
+`r: { h, b }` only when the link also shows the address facts (`details`), and never the ASN; old links with the old
+source answer still replay. The Radar API data is CC BY-NC 4.0 and the sub-line links to Radar as credit.
 
 The same screenshot review settled two adjacent items. Follow-up tool links were too many under the verdict and looked
 like body text: now the verdict only shows one accent chip (the fingerprint/time-zone check) for the visitor's own

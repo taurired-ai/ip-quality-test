@@ -102,6 +102,28 @@ h2 { font-size: 15px; font-weight: 700; }
 .kv li > span { color: var(--muted); font-size: 12.5px; }
 .kv b { font-weight: 500; overflow-wrap: anywhere; min-width: 0; }
 .kv b .m { font-weight: 400; font-size: 12.5px; }
+/* Cloudflare Radar's network-level (AS) human/bot share sits under the network value, not as a separate chart.
+   Both segments fill the 100% bar (neutral slate for automated, the page accent for human); neither is an empty track. */
+.kv li.kv-net { row-gap: 3px; }
+.kv li > .nb { grid-column: 2; grid-row: 2; align-self: center; }
+.nb { display: flex; flex-wrap: wrap; align-items: center; gap: 3px 6px; min-height: 22px; font-size: 12px; line-height: 1.4; color: var(--muted); cursor: help; }
+.nb[hidden] { display: none !important; }
+.nb.none .nb-bar, .nb.none .nb-sep { display: none; }
+.nb-v { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 2px 6px; }
+.nb-p { white-space: nowrap; }
+.nb-p b { font: 700 12.5px var(--f-num); color: var(--fg); font-variant-numeric: tabular-nums; margin-right: 2px; }
+.nb-hp b { color: var(--ink); }
+.nb-sep { color: var(--muted); opacity: .55; }
+.nb-sk { display: inline-flex; }
+.nb-sk .skl { width: 46px; height: 12px; }
+.nb-bar { display: inline-flex; width: 84px; height: 6px; border-radius: 3px; overflow: hidden; background: var(--line); flex: none; }
+.nb-bar .nb-s { display: block; height: 100%; transition: width .35s ease; }
+.nb-bar .nb-b { background: color-mix(in srgb, var(--fg) 32%, var(--soft)); }
+.nb-bar .nb-h { background: var(--ink); }
+.nb-link { color: var(--ink); text-decoration: underline; text-decoration-thickness: 1px; text-decoration-color: color-mix(in srgb, var(--ink) 35%, transparent); text-underline-offset: 3px; }
+.nb-link:hover { text-decoration-color: currentColor; }
+.nb-i { width: 14px; height: 14px; flex: none; color: var(--muted); }
+.nb-none { font-size: 12px; }
 .ipv { font-family: var(--f-num); }
 .kv.masked .ipv, .kv.masked .host, .exits.masked b { filter: blur(6px); }
 /* the reverse DNS name and the /24 card's picked neighbour often spell out the address, so they hide with it */
@@ -259,24 +281,6 @@ html:not([data-own]) .cnt, html:not([data-own]) .cft { display: none; }
 .tag.good { background: color-mix(in srgb, var(--t1) 14%, transparent); color: var(--t1); }
 .tag.warn { background: color-mix(in srgb, var(--t3) 16%, transparent); color: var(--t3); }
 .tag.bad { background: color-mix(in srgb, var(--t5) 14%, transparent); color: var(--t5); }
-
-/* Cloudflare Radar's network-level (AS) human/bot share: a soft strip in the findings column, never scored. The
-   human share uses the page accent, the automated share a neutral track; no risk colours, so it reads as context. */
-.netbot { display: flex; flex-direction: column; gap: 7px; margin-top: 12px; padding: 10px 12px 9px; border: 1px solid var(--line); border-radius: 10px; background: color-mix(in srgb, var(--soft) 65%, transparent); cursor: help; }
-.netbot[hidden] { display: none !important; }
-.rb-h { display: flex; align-items: baseline; justify-content: space-between; gap: 4px 12px; flex-wrap: wrap; }
-.rb-t { font-size: 12px; font-weight: 500; color: var(--muted); }
-.rb-v { display: inline-flex; align-items: center; flex-wrap: wrap; gap: 4px 10px; min-height: 20px; font-size: 12px; color: var(--muted); }
-.rb-p { display: inline-flex; align-items: baseline; gap: 3px; white-space: nowrap; }
-.rb-p b { font: 700 14px var(--f-num); color: var(--fg); font-variant-numeric: tabular-nums; }
-.rb-hp b { color: var(--ink); }
-.rb-p .skl { width: 42px; height: 12px; }
-.rb-none { font-size: 12px; }
-.rb-bar { height: 4px; border-radius: 2px; overflow: hidden; background: color-mix(in srgb, var(--muted) 24%, transparent); }
-.rb-bar i { display: block; width: 0; height: 100%; border-radius: 2px; background: var(--ink); transition: width .35s ease; }
-.rb-m { margin: 0; min-height: 18px; font-size: 12px; line-height: 1.5; color: var(--muted); }
-.rb-m a { color: var(--ink); text-decoration: underline; text-decoration-thickness: 1px; text-decoration-color: color-mix(in srgb, var(--ink) 35%, transparent); text-underline-offset: 3px; }
-.rb-m a:hover { text-decoration-color: currentColor; }
 
 /* action bar along the bottom of the hero; the progress line sits on its top border */
 .bar { position: relative; display: flex; align-items: center; gap: 12px; margin: 0 -22px; padding: 12px 22px 14px; border-top: 1px solid var(--line); }

@@ -199,7 +199,7 @@ export async function build({ check = false } = {}) {
 > streaming, AI services, CAPTCHAs, sign-ups and sending mail. Each source's answer is shown with a link to check it.
 > ${keyedSources.length} more sources need an API key (${keyedSources.map(s => s.name).join(", ")}); the live 1ms.dog site leaves them
 > off unless configured. With RADAR_TOKEN set, it also shows Cloudflare Radar's 7-day human vs automated HTTP request
-> share for the address's network (AS), beside the findings and never scored.
+> share for the address's network (AS), under the network field and never scored.
 
 - Page: ${SITE}/ (also ${langs.slice(1).map(([, s]) => "/" + s + "/").join(", ")})
 - Any address or hostname: ${SITE}/?ip=8.8.8.8

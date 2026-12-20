@@ -18,12 +18,12 @@ test("the first ASN comes from the first answered source that has one", () => {
   assert.equal(firstAsn([{ ok: true, d: {} }]), null);
 });
 
-test("a shared link keeps the ratio without the ASN", () => {
-  const P = pack({
-    at: "2026-12-20T00:00:00Z", v: 4, ip: "8.8.8.8", res: [],
-    radar: { asn: 13335, human: 58, bot: 42 },
-  });
+test("a shared link carries the ratio only with the address facts, never the ASN", () => {
+  const base = { at: "2026-12-20T00:00:00Z", v: 4, ip: "8.8.8.8", res: [], radar: { asn: 13335, human: 58, bot: 42 } };
+  const P = pack({ ...base, details: true });
   assert.deepEqual(P.r, { h: 58, b: 42 });
   assert.ok(!JSON.stringify(P).includes("13335"));
-  assert.equal(pack({ at: "2026-12-20T00:00:00Z", v: 4, ip: "8.8.8.8", res: [] }).r, undefined);
+  // without details the network facts are hidden, so the share stays out too
+  assert.equal(pack(base).r, undefined);
+  assert.equal(pack({ ...base, radar: undefined }).r, undefined);
 });

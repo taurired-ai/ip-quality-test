@@ -407,7 +407,7 @@ export default {
   x_otx: "OTX 情報：",
   x_otx_white: "OTX ホワイトリスト",
   radar_human: "人間", radar_bot: "自動化",
-  radar_title: "所属ネットワーク・人とボットの流量", radar_days: "直近 7 日", radar_only: "ネットワーク全体のみ", radar_none: "ネットワークデータなし",
+  radar_none: "ネットワークデータなし",
   radar_tip: "Cloudflare Radar による、このアドレスの所属ネットワーク（AS）の直近 7 日の HTTP リクエスト分類です。Cloudflare が人間らしい／自動化と判定した割合で、ネットワーク全体を表すもので、この IP そのものではなく、採点にも使われません。データ：Cloudflare Radar（CC BY-NC 4.0）。",
   src_ms_srv: "ソース照会時間 {ms} ms（本站サーバーで照会）", src_ms_browser: "ソース照会時間 {ms} ms（お使いのブラウザーで照会）",
 };

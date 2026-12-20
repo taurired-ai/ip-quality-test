@@ -10,7 +10,8 @@
 //   { t: minutes since 1970, f: 4 | 6, i?: address, s: { source id: answer }, x: [sources that failed],
 //     k: { source id: why it doesn't apply }, b: { blocklist id: 1 listed | 0 clean | 2 no answer },
 //     g?: the /24's conclusion when it was servers: { k: "hosting", n: names that said so },
-//     r?: Cloudflare Radar's network human/bot share: { h: human %, b: automated % } (never the ASN),
+//     r?: Cloudflare Radar's network human/bot share: { h: human %, b: automated % } (never the ASN; only in a
+//         link that shows the address facts, since the share sits under the network field),
 //     c?: Cloudflare's human check when it was run: "p" passed without a click | "c" after a click | "f" refused }
 // Without the address (the default) the answers keep only what the score and the findings need: the country, network
 // type, flags, risk scores, which public lists named it, the routing verdicts and whether the reverse DNS matches its
@@ -50,7 +51,7 @@ export function pack({ at, v, ip, res, fails = [], skip = {}, bl = [], cf, seg, 
   // the /24's conclusion is score evidence (src/score.mjs), so the link carries it: opening it replays the score it
   // showed. A link made before this field existed has none and scores as it did.
   if (seg && seg.kind === "hosting") P.g = { k: seg.kind, n: seg.named || 0 };
-  if (radar && typeof radar.human === "number" && typeof radar.bot === "number") P.r = { h: radar.human, b: radar.bot };
+  if (radar && typeof radar.human === "number" && typeof radar.bot === "number" && details) P.r = { h: radar.human, b: radar.bot };
   if (CF_CODE[cf]) P.c = CF_CODE[cf];
   return P;
 }

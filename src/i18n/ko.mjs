@@ -407,7 +407,7 @@ export default {
   x_otx: "OTX 정보:",
   x_otx_white: "OTX 화이트리스트",
   radar_human: "사람", radar_bot: "자동화",
-  radar_title: "소속 네트워크 · 사람/봇 트래픽", radar_days: "최근 7일", radar_only: "네트워크 전체 기준", radar_none: "네트워크 데이터 없음",
+  radar_none: "네트워크 데이터 없음",
   radar_tip: "Cloudflare Radar가 이 주소가 속한 네트워크(AS)의 최근 7일 HTTP 요청을 분류한 결과입니다. Cloudflare가 사람 또는 자동화로 판단한 비율이며, 이 IP 자체가 아니라 네트워크 전체를 뜻하고 점수에는 반영되지 않습니다. 데이터: Cloudflare Radar(CC BY-NC 4.0).",
   src_ms_srv: "출처 조회 시간 {ms} ms(이 사이트 서버에서 조회)", src_ms_browser: "출처 조회 시간 {ms} ms(사용자 브라우저에서 조회)",
 };
