@@ -90,8 +90,6 @@ h2 { font-size: 15px; font-weight: 700; }
 /* the source rows a deployment can't ask (needs keys): said once above the list */
 /* the privacy switch: keep every source answer on our server (the browser-asked rows then stay empty) */
 /* the native box stays 1px and invisible (the switch draws the 18px one), so the tap target is the whole label */
-/* a source that failed: counted, and marked where its group's count is shown */
-.fail-n { color: var(--bad); font-variant-numeric: tabular-nums; }
 /* the /24 card: check a neighbour of the address being looked at */
 #sgPickGo { margin: 0 0 10px; }
 

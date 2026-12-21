@@ -245,13 +245,12 @@ import { verdictOf, verdictText } from "./verdict.mjs";
   /* ---------- the source rows (second card), filled as answers arrive ---------- */
   const PR = Object.fromEntries($$(".pr[data-s]").map(r => [r.dataset.s, r]));
   const GROUP = Object.fromEntries($$(".pg").map(g => [g.dataset.g, [...g.querySelectorAll(".pr")]]));
+  // each group's count is answered rows / applicable rows: a failed row stays in the total but not in the numerator
   function groupCounts() {
     for (const g in GROUP) {
       const rows = GROUP[g].filter(r => !r.hidden && !r.classList.contains("na"));
-      // a source that failed is counted as answered but marked, so a source that is down is visible rather than silent
-      const bad = rows.filter(r => r.classList.contains("fail")).length;
-      $("#n-" + g).innerHTML = rows.length ? `${rows.filter(r => !r.classList.contains("wait")).length} / ${rows.length}` +
-        (bad ? ` <span class="fail-n" data-why="${esc(t("src_fail_n", { n: bad }))}">✕${bad}</span>` : "") : "–";
+      const answered = rows.filter(r => !r.classList.contains("wait") && !r.classList.contains("fail")).length;
+      $("#n-" + g).textContent = rows.length ? `${answered} / ${rows.length}` : "–";
     }
   }
   function prSet(id, cls, answer, risk, why) {

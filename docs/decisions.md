@@ -559,6 +559,11 @@ In the same screenshot review the "Findings" heading over the right column was r
 verdict and the first group label: the column now starts with "This address", and the subtle "Result is wrong" report
 entry sits at the right end of that group's hairline header instead of on its own line.
 
+A later screenshot review (2026-12-21) fixed the source-card group counters: they had read `11 / 11 ×2`, counting a
+failed row as answered and adding a second failure badge that contradicted the "all answered" look. Each group now
+reads successful answers / applicable rows (`9 / 11`), with failed and waiting rows only in the denominator and no
+extra `✕n` badge; the top progress line already counts successful answers the same way.
+
 The same screenshot review settled two adjacent items. Follow-up tool links were too many under the verdict and looked
 like body text: now the verdict only shows one accent chip (the fingerprint/time-zone check) for the visitor's own
 clean A/B result; the full-checkup link sits in the connection section header, the streaming/AI unlock link in the
