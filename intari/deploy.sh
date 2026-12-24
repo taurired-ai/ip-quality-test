@@ -5,8 +5,10 @@ set -euo pipefail
 export CLOUDFLARE_API_TOKEN CLOUDFLARE_ACCOUNT_ID
 export SITE_URL="https://${SITE}.intari.net"
 npm ci --no-audit --no-fund >/dev/null 2>&1 || npm ci --no-audit --no-fund
+node "$(dirname "$0")/apply-brand.mjs" sources
 for s in build assets; do if grep -q "\"$s\":" package.json; then npm run -s $s >/dev/null 2>&1 || npm run -s $s; fi; done
-node "$(dirname "$0")/apply-brand.mjs"
+
+node "$(dirname "$0")/apply-brand.mjs" output
 python3 - "$SITE_URL" <<'PY'
 import sys,re
 host=sys.argv[0] if False else sys.argv[1].split('//')[1]; p='wrangler.toml'; s=open(p).read()

@@ -7,25 +7,80 @@ import { fileURLToPath } from "node:url";
 
 const B = fileURLToPath(new URL("./brand/", import.meta.url));
 const read = (f) => readFileSync(f, "utf8"), write = (f, s) => writeFileSync(f, s);
+const MIRROR = { who: "https://who.intari.net", ipqs: "https://ip.intari.net", egress: "https://egress.intari.net", ipv6: "https://ipv6.intari.net", dns: "https://dns.intari.net", unlock: "https://unlock.intari.net", speed: "https://speed.intari.net", lag: "https://lag.intari.net", asn: "https://asn.intari.net", check: "https://check.intari.net", cdn: "https://cdn.intari.net", cost: "https://cost.intari.net", m2c: "https://m2c.intari.net", ls: "https://ls.intari.net", ping: "https://globalping.intari.net", reach: "https://reach.intari.net", trace: "https://trace.intari.net", down: "https://down.intari.net" };
+const MIRROR_REPOS = new Set(["https-latency-test-cli", "dns-test-cli", "vps2cloud", "1ms.dog", "asn-lookup", "egresslens", "ip-quality-test", "who-are-you", "lightsail-cost-saver", "me2cloud", "reach-check", "global-ping", "net-diagnosis", "ipv6-test", "unlock-check", "route-trace", "speed-test", "down-check", "dns-test", "cdn-radar", "dns-records", "connection-checkup", "cloud-cost-planner"]);
+const PASS = process.argv[2] || "all";          // "sources" before the build, "output" after it, "all" for both
+const want = phase => PASS === "all" || PASS === phase;
+const TOOL_HOSTS = { who: "who.intari.net", ipqs: "ip.intari.net", egress: "egress.intari.net", ipv6: "ipv6.intari.net", dns: "dns.intari.net", unlock: "unlock.intari.net", home: "ping.intari.net", speed: "speed.intari.net", lag: "lag.intari.net" };
+const CHECK = "https://check.intari.net";
+const isCheckupDir = existsSync("src/tools.mjs");
 let texts = 0;
 
 // ---- 1. text: "1ms.dog" as a name -> "Intari". Addresses (https://x.1ms.dog, dns.1ms.dog) are left alone.
-for (const d of ["src", "src/i18n"]) {
+for (const d of (want("sources") ? ["src", "src/i18n", "scripts"] : [])) {
   if (!existsSync(d)) continue;
   for (const f of readdirSync(d)) {
-    if (!/\.(mjs|html)$/.test(f)) continue;
+    if (!/\.(mjs|js|html)$/.test(f)) continue;
     const p = join(d, f); let s = read(p);
     const before = s;
-    s = s.replace(/(^|[^.\/:\w-])1ms\.dog/g, (_m, pre) => { texts++; return pre + "Intari"; });
-    s = s.replace(/(a_dog:\s*")[^"]*"/, '$1Intari"').replace(/alt="1ms"/g, 'alt="Intari"');
+    for (const [from, to] of [["ссылку на 1ms.dog", "ссылку на VRR Net Tools"], ["short link on 1ms.dog", "short link on VRR Net Tools"]]) s = s.split(from).join(to);   // reads better with the full name
+    // a build checks some files for their "vendored from …" provenance comment: that line stays as it is
+    s = s.replace(/^(\/\/[^\n]*1ms\.dog[^\n]*)(\n?)|(^|[^.\/:\w-])1ms\.dog/g, (m, keep, nl, pre) => { if (keep !== undefined) return keep + (nl || ""); texts++; return pre + "VRR"; });
+    s = s.replace(/https?:\/\/([a-z0-9-]+\.)?1ms\.dog(?!\/assets\/)/g, (m, sub) => {   // who. / ipqs. / dns. … -> our copies
+      const key = sub ? sub.replace(/\.$/, "") : ""; const ours = key ? MIRROR[key] : "https://ping.intari.net";
+      return ours ? ours.replace(/^https:/, m.startsWith("http:") ? "http:" : "https:") : m;
+    });
+    // the source is our fork of the author's repository (same name, our account)
+    s = s.replace(/https?:\/\/github\.com\/yt1988\/(?!1ms\.dog\b)([A-Za-z0-9._-]+)/g, (_m, repo) => MIRROR_REPOS.has(repo) ? "https://github.com/taurired-ai/" + repo : _m)
+      .replace(/https?:\/\/github\.com\/yt1988\/1ms\.dog\b/g, "https://github.com/taurired-ai/1ms.dog");
+    s = s.replace(/(["'`])yt1988\/([A-Za-z0-9._-]+)\1/g, (_m, q, repo) => MIRROR_REPOS.has(repo) ? q + "taurired-ai/" + repo + q : _m);   // "owner/repo" as a bare value
+    s = s.replace(/(a_dog:\s*")[^"]*"/, '$1VRR"');
+    s = s.replace(/(a_logo:\s*")1ms(?:\.dog)?"/g, '$1VRR"');   // the wordmark's accessible name, in every language
     // on the home page the mascot is not a dog: the phrases that named her (Russian and English)
-    for (const [from, to] of [["Погладить пса", "Поздороваться с маскотом"], ["пёс расскажет", "маскот расскажет"], ["Пёс 1ms", "Маскот Intari"], ["пёс из дата-центра", "маскот из дата-центра"], ["скоростей пса", "скоростей маскота"],
-      ["Pet the dog", "Say hi to the mascot"], ["the dog will tell", "the mascot will tell"], ["1ms dog", "Intari mascot"], ["data center dog!", "data center mascot!"], ["the dog speeds", "the mascot speeds"]]) s = s.split(from).join(to);
+    for (const [from, to] of [["Погладить пса", "Поздороваться с маскотом"], ["пёс расскажет", "маскот расскажет"], ["Пёс 1ms", "Маскот VRR"], ["пёс из дата-центра", "маскот из дата-центра"], ["скоростей пса", "скоростей маскота"],
+      ["Pet the dog", "Say hi to the mascot"], ["the dog will tell", "the mascot will tell"], ["1ms dog", "VRR mascot"], ["data center dog!", "data center mascot!"], ["the dog speeds", "the mascot speeds"]]) s = s.split(from).join(to);
     if (s !== before) write(p, s);
   }
 }
 
+if (want("output")) {
+if (existsSync("public/_headers")) {
+  let h = read("public/_headers");
+  const isCheckup = /name = "connection-checkup"/.test(existsSync("wrangler.toml") ? read("wrangler.toml") : "");
+  if (!isCheckup) {
+    h = h.replace(/frame-ancestors 'none'/g, "frame-ancestors " + CHECK);
+    h = h.replace(/^(\s+)X-Frame-Options: (?:DENY|SAMEORIGIN)\n/gm, "");
+  }
+  write("public/_headers", h);
+}
+for (const p of ["public/index.html", ...readdirSync("public").filter(f => f !== "index.html" && existsSync(join("public", f, "index.html"))).map(f => join("public", f, "index.html"))]) {
+  if (!existsSync(p)) continue;
+  let s = read(p);
+  if (isCheckupDir) {
+    let add = "";
+    for (const [id, host] of Object.entries(TOOL_HOSTS)) if (!new RegExp('<meta name="' + id + '"').test(s)) add += '<meta name="' + id + '" content="https://' + host + '">\n';
+    if (add) s = s.replace("</head>", add + "</head>");
+  } else if (!/<meta name="check"/.test(s)) s = s.replace("</head>", '<meta name="check" content="' + CHECK + '">\n</head>');
+  // c) the brand in what the build writes itself
+  s = s.replace(/(<title>[^<]*)1ms\.dog/g, "$1VRR").replace('property="og:site_name" content="1ms.dog"', 'property="og:site_name" content="VRR"');
+  write(p, s);
+}
+}
+if (want("sources")) {
+// ---- 1b. Self-host integration (the author's "1ms-shell" is not here; its two jobs are done by these copies).
+// a) Every tool may be framed by the connection checkup only. X-Frame-Options cannot say "except that origin", so it goes.
+// b) Each framed tool reads the checkup's address from <meta name="check">: the page announces ours.
+if (existsSync("src/app.js")) {
+  const p = "src/app.js"; let s = read(p);
+  s = s.replace(/: DEV \|\| MOCK \? DEFAULT_ORIGINS\[id\] \|\| "" : ""/g, ': DEFAULT_ORIGINS[id] || ""');
+  write(p, s);
+}
+// e) sources that name the author's checkup or frame policy, so a rebuild keeps ours
+for (const p of ["scripts/dev.mjs", "src/frame.mjs"]) if (existsSync(p)) write(p, read(p).replaceAll("https://check.1ms.dog", CHECK).replaceAll("https://*.1ms.dog", "https://*.intari.net"));
+
+}
 // ---- 2. wordmark and favicons
+if (want("output")) {
 if (existsSync("public/assets")) { copyFileSync(join(B, "logo-dark.svg"), "public/assets/logo-dark.svg"); copyFileSync(join(B, "logo-light.svg"), "public/assets/logo-light.svg"); }
 for (const f of ["favicon-32.png", "apple-touch-icon.png"]) if (existsSync("public/" + f)) copyFileSync(join(B, f), "public/" + f);
 if (existsSync("public/favicon.svg")) copyFileSync(join(B, "favicon.svg"), "public/favicon.svg");
@@ -36,6 +91,7 @@ if (existsSync("public/favicon.ico")) {   // an .ico that holds the PNG (readabl
   writeFileSync("public/favicon.ico", Buffer.concat([h, dir, png]));
 }
 
+}
 // ---- 3. mascot (only where the running shiba is)
 if (existsSync("public/assets/shiba-still.webp") && existsSync("src/app.js") && read("src/app.js").includes('fetch("/assets/shiba-run.svg")')) {
   copyFileSync(join(B, "mascot-still.webp"), "public/assets/mascot-still.webp");
