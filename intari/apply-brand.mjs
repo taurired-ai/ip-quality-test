@@ -38,7 +38,7 @@ for (const d of (want("sources") ? ["src", "src/i18n", "scripts"] : [])) {
     s = s.replace(/(a_logo:\s*")1ms(?:\.dog)?"/g, '$1VRR"');   // the wordmark's accessible name, in every language
     // on the home page the mascot is not a dog: the phrases that named her (Russian and English)
     for (const [from, to] of [["Погладить пса", "Поздороваться с маскотом"], ["пёс расскажет", "маскот расскажет"], ["Пёс 1ms", "Маскот VRR"], ["пёс из дата-центра", "маскот из дата-центра"], ["скоростей пса", "скоростей маскота"],
-      ["Pet the dog", "Say hi to the mascot"], ["the dog will tell", "the mascot will tell"], ["1ms dog", "VRR mascot"], ["data center dog!", "data center mascot!"], ["the dog speeds", "the mascot speeds"]]) s = s.split(from).join(to);
+      ["Pet the dog", "Say hi to the mascot"], ["the dog will tell", "the mascot will tell"], ["so the dog can tell", "so the mascot can tell"], ["the dog to tell", "the mascot to tell"], ["1ms dog", "VRR mascot"], ["data center dog!", "data center mascot!"], ["the dog speeds", "the mascot speeds"]]) s = s.split(from).join(to);
     if (s !== before) write(p, s);
   }
 }
@@ -79,6 +79,38 @@ if (existsSync("src/app.js")) {
 for (const p of ["scripts/dev.mjs", "src/frame.mjs"]) if (existsSync(p)) write(p, read(p).replaceAll("https://check.1ms.dog", CHECK).replaceAll("https://*.1ms.dog", "https://*.intari.net"));
 
 }
+// ---- 1c. Mascot texts (the ping site only): a still mascot stands where the author's shiba ran, so the dog, ball and
+// "fetching" phrases are replaced per language and key with the wording in mascot-texts.mjs (same placeholders).
+try {
+  const T = (await import("./mascot-texts.mjs")).default;
+  if (existsSync("src/i18n/en.mjs") && /mood_sniff/.test(read("src/i18n/en.mjs"))) {
+    for (const [lang, M] of Object.entries(T)) {
+      const p = "src/i18n/" + lang + ".mjs"; if (!existsSync(p)) continue;
+      let s = read(p); const before = s;
+      for (const [k, v] of Object.entries(M)) {
+        if (k.startsWith("faq_")) continue;
+        const key = k === "share_other" ? "share_text_other" : k === "share_one" ? "share_text_one" : k;
+        const esc = v.replace(/\\/g, "\\\\").replace(/"/g, '\\"');
+        s = s.replace(new RegExp('\\b' + key + ':\\s*"((?:[^"\\\\]|\\\\.)*)"'), key + ': "' + esc + '"');
+      }
+      const tz = s.match(/\btier_zoom:\s*"([^"]*)"/), tn = s.match(/\btier_nap:\s*"([^"]*)"/);
+      if (tz && tn) s = s.replace(/\["([^"]*)", "((?:[^"\\\\]|\\\\.)*)"\]/g, (all, q, ans) => {
+        if (!ans.includes(tz[1]) || !ans.includes(tn[1])) return all;
+        let start = -1;
+        for (let i = 0; i < ans.length - 1; i++) if (/[.!?。！？]/.test(ans[i]) && /[^\s.!?。！？]/.test(ans.slice(i + 1).trim()[0] || " ")) start = i + 1;
+        // the answer names the grades inline, with the old "lost" and "legendary" names: those follow the new ones
+        const tz0 = before.match(/\btier_zoom:\s*"([^"]*)"/), tn0 = before.match(/\btier_nap:\s*"([^"]*)"/);
+        const lost0 = (before.match(/\btier_lost:\s*"([^"]*)"/) || [])[1], leg0 = (before.match(/\btier_legend:\s*"([^"]*)"/) || [])[1];
+        let kept = start > 0 ? ans.slice(0, start).trimEnd() : ans;
+        for (const [o, n] of [[lost0, M.tier_lost], [leg0, M.tier_legend]]) if (o) kept = kept.split(o).join(n);
+        const gap = /[。！？]$/.test(kept) ? "" : " ";
+        return '["' + M.faq_q + '", "' + kept + gap + M.faq_legend + '"]';
+      });
+      if (s !== before) { write(p, s); texts++; }
+    }
+    console.log("mascot texts: replaced in " + Object.keys(T).length + " languages");
+  }
+} catch (e) { console.log("mascot texts: skipped: " + e.message); }
 // ---- 2. wordmark and favicons
 if (want("output")) {
 if (existsSync("public/assets")) { copyFileSync(join(B, "logo-dark.svg"), "public/assets/logo-dark.svg"); copyFileSync(join(B, "logo-light.svg"), "public/assets/logo-light.svg"); }
